@@ -22,6 +22,7 @@ const context = {
       { key: 0, source: "a", target: "b", type: "sibling" },
       { key: 0, source: "b", target: "c", type: "sibling" },
       { key: 0, source: "b", target: "a", type: "resolved" },
+      { key: 0, source: "b", target: "c", type: "to" },
     ],
   }),
   uids: {
@@ -62,7 +63,7 @@ it("automatically reconstructs selections and related definitions, then copies w
   ).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
   await user.click(screen.getByRole("checkbox", { name: "{記憶}を思い出す" }));
-  await user.click(screen.getByRole("button", { name: "関連の追加" }));
+  await user.click(screen.getByRole("button", { name: "定義を補う" }));
   expect(screen.getByRole("checkbox", { name: /保持する働き/ })).toBeChecked();
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
   expect(JSON.parse(fetcher.mock.lastCall?.[1].body).selected_ids).toEqual([
@@ -75,6 +76,33 @@ it("automatically reconstructs selections and related definitions, then copies w
   expect(screen.queryByLabelText("再構成したメモ")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
+});
+
+it("adds one related layer and removes just that layer; manual changes clear undo history", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation(async () => json(memo)),
+  );
+  render(<MemoExport />);
+  await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
+  await user.click(screen.getByRole("checkbox", { name: "{記憶}を思い出す" }));
+  const undo = screen.getByRole("button", { name: "関連を一段戻す" });
+  expect(undo).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "関連の追加" }));
+  expect(screen.getByRole("checkbox", { name: "他の単文" })).toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: /保持する働き/ }),
+  ).not.toBeChecked();
+  await user.click(undo);
+  expect(screen.getByRole("checkbox", { name: "他の単文" })).not.toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: "{記憶}を思い出す" }),
+  ).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "関連の追加" }));
+  await user.click(screen.getByRole("checkbox", { name: /保持する働き/ }));
+  expect(undo).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "他の単文" })).toBeChecked();
 });
 
 it("keeps selections on failure, does not retry, and closes without saving", async () => {

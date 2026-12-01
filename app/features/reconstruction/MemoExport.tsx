@@ -1,5 +1,5 @@
 import { FileOutput } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useReducer, useState } from "react";
 import ClippingSaveButton from "~/features/clippings/ClippingSaveButton";
 import CopyClipping from "~/features/clippings/CopyClipping";
 import type { Clipping } from "~/features/clippings/api";
@@ -18,8 +18,10 @@ import { Textarea } from "~/shared/components/ui/textarea";
 import {
   MAX_SELECTED,
   memoCandidates,
+  withReferencedDefinitions,
   withRelatedSentences,
 } from "./selection";
+import { selectionReducer } from "./selectionState";
 import { useMemoReconstruction } from "./useMemoReconstruction";
 
 export default function MemoExport() {
@@ -53,12 +55,19 @@ export function MemoExportPanel({
     () => new Set(candidates.map((item) => item.id)),
     [candidates],
   );
-  const [selected, setSelected] = useState<ReadonlySet<string>>(
-    () =>
-      new Set(
-        (initial?.selected_ids ?? []).filter((id) => availableIds.has(id)),
+  const [selection, dispatch] = useReducer(
+    selectionReducer,
+    initial,
+    (value) => ({
+      selected: new Set(
+        (value?.selected_ids ?? []).filter((id) => availableIds.has(id)),
       ),
+      layers: [],
+    }),
   );
+  const { selected, layers } = selection;
+  const setSelected = (next: ReadonlySet<string>) =>
+    dispatch({ type: "manual", selected: next });
   const [title, setTitle] = useState(
     initial?.title ??
       resource_info.resource.name.replace(/^#+\s*/u, "").slice(0, 120),
@@ -142,14 +151,40 @@ export function MemoExportPanel({
               variant="outline"
               size="sm"
               disabled={!selected.size || selected.size >= MAX_SELECTED}
-              title="参照・前提・帰結・具体例・対比などを多段でたどって追加します"
+              title="使っている用語の定義と、その定義が必要とする用語だけを補います"
+              onClick={() => {
+                const next = withReferencedDefinitions(
+                  graph,
+                  selected,
+                  candidates,
+                );
+                setRelatedLimit(next.size >= MAX_SELECTED);
+                dispatch({ type: "definitions", selected: next });
+              }}
+            >
+              定義を補う
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!selected.size || selected.size >= MAX_SELECTED}
+              title="前提・帰結・具体例・対比・類似を一段だけ追加します"
               onClick={() => {
                 const next = withRelatedSentences(graph, selected, candidates);
                 setRelatedLimit(next.size >= MAX_SELECTED);
-                setSelected(next);
+                dispatch({ type: "expand", selected: next });
               }}
             >
               関連の追加
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!layers.length}
+              title="直前の関連追加で増えた単文だけを外します。手動変更後は履歴をリセットします"
+              onClick={() => dispatch({ type: "undo" })}
+            >
+              関連を一段戻す
             </Button>
           </div>
           {relatedLimit && selected.size >= MAX_SELECTED && (
@@ -173,14 +208,12 @@ export function MemoExportPanel({
                   disabled={
                     !selected.has(item.id) && selected.size >= MAX_SELECTED
                   }
-                  onChange={(event) =>
-                    setSelected((current) => {
-                      const next = new Set(current);
-                      if (event.target.checked) next.add(item.id);
-                      else next.delete(item.id);
-                      return next;
-                    })
-                  }
+                  onChange={(event) => {
+                    const next = new Set(selected);
+                    if (event.target.checked) next.add(item.id);
+                    else next.delete(item.id);
+                    setSelected(next);
+                  }}
                 />
                 <span className="min-w-0 break-words text-sm">
                   {item.name && (

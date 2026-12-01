@@ -69,29 +69,74 @@ export function memoCandidates(
   return result;
 }
 
-/** Follow semantic links transitively, bounded by the selection limit. */
+/** Only one semantic hop. References are handled separately as dependencies. */
 export function withRelatedSentences(
   graph: Graph,
   selected: ReadonlySet<string>,
   candidates: MemoCandidate[],
 ) {
-  const result = new Set(selected);
+  return expandSelection(
+    selected,
+    candidates,
+    relationIndex(
+      graph,
+      selected,
+      candidates,
+      new Set(["to", "example", "anti", "similar"]),
+      true,
+    ),
+    false,
+  );
+}
+
+/** Follow definitions recursively, never the other sentences using those terms. */
+export function withReferencedDefinitions(
+  graph: Graph,
+  selected: ReadonlySet<string>,
+  candidates: MemoCandidate[],
+) {
+  return expandSelection(
+    selected,
+    candidates,
+    relationIndex(graph, selected, candidates, new Set(["resolved"]), false),
+    true,
+  );
+}
+
+function relationIndex(
+  graph: Graph,
+  selected: ReadonlySet<string>,
+  candidates: MemoCandidate[],
+  types: ReadonlySet<string>,
+  bidirectional: boolean,
+) {
   const allowed = new Set([...selected, ...candidates.map((item) => item.id)]);
-  const rank = new Map(candidates.map((item, index) => [item.id, index]));
   const related = new Map<string, Set<string>>();
   const canonical = (id: string) =>
     succ(graph, id, eqEdgeType("quoterm"))[0] ?? id;
-  const relations = new Set(["resolved", "to", "example", "anti", "similar"]);
   graph.forEachEdge((_, attributes, source, target) => {
-    if (!relations.has(attributes.etype)) return;
+    if (!types.has(attributes.etype)) return;
     const a = canonical(source);
     const b = canonical(target);
     if (!allowed.has(a) || !allowed.has(b)) return;
     if (!related.has(a)) related.set(a, new Set());
-    if (!related.has(b)) related.set(b, new Set());
     related.get(a)?.add(b);
-    related.get(b)?.add(a);
+    if (bidirectional) {
+      if (!related.has(b)) related.set(b, new Set());
+      related.get(b)?.add(a);
+    }
   });
+  return related;
+}
+
+function expandSelection(
+  selected: ReadonlySet<string>,
+  candidates: MemoCandidate[],
+  related: ReadonlyMap<string, ReadonlySet<string>>,
+  recursive: boolean,
+) {
+  const result = new Set(selected);
+  const rank = new Map(candidates.map((item, index) => [item.id, index]));
   const queue = [...selected];
   for (let index = 0; index < queue.length; index++) {
     const targets = [...(related.get(queue[index]) ?? [])].sort(
@@ -101,7 +146,7 @@ export function withRelatedSentences(
       if (result.has(id)) continue;
       if (result.size >= MAX_SELECTED) return result;
       result.add(id);
-      queue.push(id);
+      if (recursive) queue.push(id);
     }
   }
   return result;

@@ -2,6 +2,7 @@ import { toGraph } from "~/shared/lib/network";
 import {
   MAX_SELECTED,
   memoCandidates,
+  withReferencedDefinitions,
   withRelatedSentences,
 } from "./selection";
 
@@ -47,12 +48,16 @@ it("adds only referenced local candidates and does not mutate the selection", ()
     { b: "二", a: "一", c: "詳細" },
     {},
   );
-  expect([...withRelatedSentences(graph, selected, candidates)]).toEqual([
+  expect([...withReferencedDefinitions(graph, selected, candidates)]).toEqual([
     "b",
     "a",
   ]);
   expect([...selected]).toEqual(["b"]);
-  expect([...withRelatedSentences(graph, selected, [])]).toEqual(["b"]);
+  expect([...withReferencedDefinitions(graph, selected, [])]).toEqual(["b"]);
+  expect(withReferencedDefinitions(graph, new Set(["a"]), candidates)).toEqual(
+    new Set(["a"]),
+  );
+  expect(withRelatedSentences(graph, selected, candidates)).toEqual(selected);
 });
 
 it("includes definitions used by newly added sentences and stops reference cycles", () => {
@@ -65,7 +70,7 @@ it("includes definitions used by newly added sentences and stops reference cycle
     { a: "定義", b: "{用語}の説明", c: "関連文" },
     {},
   );
-  expect(withRelatedSentences(g, new Set(["c"]), candidates)).toEqual(
+  expect(withReferencedDefinitions(g, new Set(["c"]), candidates)).toEqual(
     new Set(["a", "b", "c"]),
   );
 });
@@ -82,7 +87,7 @@ it("includes definition names, synonyms and aliases in candidate labels", () => 
   expect(candidates[0].name).toBe("記憶, memory, M");
 });
 
-it("follows multiple semantic hops in both directions, resolving quotes and stopping cycles", () => {
+it("adds just one semantic hop, without following references or their users", () => {
   const g = toGraph({
     directed: true,
     multigraph: true,
@@ -138,11 +143,45 @@ it("follows multiple semantic hops in both directions, resolving quotes and stop
   const candidates = ids.map((id) => ({ id, text: id, name: "", depth: 0 }));
   const original = new Set(["center"]);
   const expanded = withRelatedSentences(g, original, candidates);
-  expect(expanded).toEqual(new Set([...ids.slice(0, 9), "distant"]));
+  expect(expanded).toEqual(new Set(ids.slice(0, 7)));
   expect([...original]).toEqual(["center"]);
   expect(withRelatedSentences(g, expanded, candidates).has("distant")).toBe(
     true,
   );
+});
+
+it("supplements recursive outgoing definitions without including reverse references or semantic neighbours", () => {
+  const g = toGraph({
+    directed: true,
+    multigraph: true,
+    graph: {},
+    nodes: [
+      "selected",
+      "definition",
+      "dependency",
+      "other-user",
+      "conclusion",
+      "quote",
+    ].map((id) => ({ id })),
+    edges: [
+      { key: 0, source: "selected", target: "quote", type: "resolved" },
+      { key: 0, source: "quote", target: "definition", type: "quoterm" },
+      { key: 0, source: "definition", target: "dependency", type: "resolved" },
+      { key: 0, source: "dependency", target: "definition", type: "resolved" },
+      { key: 0, source: "other-user", target: "definition", type: "resolved" },
+      { key: 0, source: "dependency", target: "conclusion", type: "to" },
+    ],
+  });
+  const candidates = [
+    "selected",
+    "definition",
+    "dependency",
+    "other-user",
+    "conclusion",
+  ].map((id) => ({ id, text: id, name: "", depth: 0 }));
+  expect(
+    withReferencedDefinitions(g, new Set(["selected"]), candidates),
+  ).toEqual(new Set(["selected", "definition", "dependency"]));
 });
 
 it("caps additions at the selection limit without mutating the original", () => {
