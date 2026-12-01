@@ -151,7 +151,7 @@ it("confirms folder deletion and keeps its bookmarks and child folders", async (
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
-  expect(screen.getByRole("link", { name: saved.title })).toBeVisible();
+  expect(await screen.findByRole("link", { name: saved.title })).toBeVisible();
   expect(screen.getByText(saved.note)).toBeVisible();
   expect(screen.getByRole("button", { name: "心理学" })).toBeVisible();
   expect(fetcher.mock.calls[1][1].method).toBe("DELETE");

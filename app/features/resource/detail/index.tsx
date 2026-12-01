@@ -6,6 +6,7 @@ import {
   listCreatedQuizSentences,
 } from "~/features/quiz/api";
 import { useQuizSWR } from "~/features/quiz/useQuizSWR";
+import MemoExport from "~/features/reconstruction/MemoExport";
 import EntryBreadcrumb from "~/features/resource/EntryBreadcrumb";
 import Loading from "~/shared/components/Loading";
 import { buttonVariants } from "~/shared/components/ui/button";
@@ -129,8 +130,9 @@ export default function ResourceDetail({ id }: Props) {
               resource={resource}
             />
             <Presenter id={resource.uid} />
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
               <BookmarkButton kind="resource" targetId={resource.uid} />
+              <MemoExport key={resource.uid} />
             </div>
             <ResourceMeta info={resource_info} />
             <ResourceStats stats={resource_stats} resourceId={resource.uid} />
