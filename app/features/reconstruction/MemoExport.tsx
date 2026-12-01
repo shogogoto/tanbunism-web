@@ -1,6 +1,8 @@
 import { Copy, Download, FileOutput } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import ClippingSaveButton from "~/features/clippings/ClippingSaveButton";
+import type { Clipping } from "~/features/clippings/api";
 import { useResourceDetail } from "~/features/resource/detail/Context";
 import { Button } from "~/shared/components/ui/button";
 import {
@@ -38,7 +40,9 @@ export default function MemoExport() {
   );
 }
 
-export function MemoExportPanel() {
+export function MemoExportPanel({
+  onSaved,
+}: { onSaved?: (saved: Clipping) => void } = {}) {
   const { graph, uids, terms, rootId, resource_info, metadataSentenceIds } =
     useResourceDetail();
   const candidates = useMemo(
@@ -48,7 +52,9 @@ export function MemoExportPanel() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const [title, setTitle] = useState(resource_info.resource.name);
+  const [title, setTitle] = useState(
+    resource_info.resource.name.replace(/^#+\s*/u, "").slice(0, 120),
+  );
   const [query, setQuery] = useState("");
   const [actionError, setActionError] = useState<string>();
   const { result, error, busy, preview } = useMemoReconstruction(
@@ -223,6 +229,19 @@ export function MemoExportPanel() {
         </p>
       )}
       <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t pt-3">
+        <ClippingSaveButton
+          onSaved={onSaved}
+          draft={
+            result && !busy
+              ? {
+                  resource_id: rootId,
+                  selected_ids: [...selected],
+                  title,
+                  text: result.text,
+                }
+              : undefined
+          }
+        />
         <Button
           variant="outline"
           disabled={!result || busy}

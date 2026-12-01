@@ -6,6 +6,9 @@ import { downloadMemo } from "./download";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("./download", () => ({ downloadMemo: vi.fn() }));
+vi.mock("~/features/auth/AuthProvider", () => ({
+  useAuth: () => ({ isAuthenticated: true, user: { uid: "reader" } }),
+}));
 vi.mock("~/features/resource/detail/Context", () => ({
   useResourceDetail: () => context,
 }));

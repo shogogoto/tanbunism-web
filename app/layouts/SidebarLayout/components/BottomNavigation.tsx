@@ -6,6 +6,7 @@ import {
   Gamepad2,
   LayoutDashboard,
   LogIn,
+  Scissors,
   Search,
   UserPlus,
 } from "lucide-react";
@@ -41,6 +42,9 @@ export default function BottomNavigation() {
           <NavigationItem to="/login" label="ログイン" icon={<LogIn />} />
           <NavigationItem to="/register" label="新規作成" icon={<UserPlus />} />
         </>
+      )}
+      {isAuthenticated && (
+        <NavigationItem to="/clippings" label="切り抜き" icon={<Scissors />} />
       )}
       {isAuthenticated && (
         <NavigationItem to="/review" label="復習" icon={<BookOpen />} />
@@ -89,7 +93,7 @@ function NavigationItem({
       aria-label={label}
       title={label}
       className={({ isActive }) =>
-        `flex size-10 items-center justify-center rounded-md transition-colors ${
+        `flex size-10 min-w-0 shrink items-center justify-center rounded-md transition-colors ${
           isActive
             ? "bg-accent font-semibold text-primary"
             : "text-muted-foreground"

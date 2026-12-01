@@ -8,6 +8,7 @@ import {
   FileUp,
   Gamepad2,
   LayoutDashboard,
+  Scissors,
   Search,
 } from "lucide-react";
 import { Link, NavLink } from "react-router";
@@ -36,6 +37,7 @@ export default function DesktopSidebar({ collapsed, onToggle }: Props) {
         { to: "/review", label: "復習", icon: BookOpen },
         { to: "/game", label: "ゲーム", icon: Gamepad2 },
         { to: "/bookmarks", label: "ブックマーク", icon: Bookmark },
+        { to: "/clippings", label: "切り抜き", icon: Scissors },
         {
           to: "/dashboard",
           label: "ダッシュボード",
