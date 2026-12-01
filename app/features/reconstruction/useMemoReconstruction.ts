@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { API_BASE_URL, requestJson } from "~/shared/lib/requestJson";
 
 export type ReconstructedMemo = {
@@ -7,63 +7,65 @@ export type ReconstructedMemo = {
   valid: boolean;
 };
 
-/** Explicit, read-only preview requests. Changed selections cannot export an old result. */
+const PREVIEW_DELAY_MS = 250;
+
+/** Read-only automatic preview. Only the current selection can be copied or saved. */
 export function useMemoReconstruction(
   resourceId: string,
   selected: ReadonlySet<string>,
   title: string,
 ) {
-  const key = JSON.stringify([resourceId, [...selected].sort(), title]);
-  const controller = useRef<{ key: string; request: AbortController } | null>(
-    null,
-  );
-  const [result, setResult] = useState<{
+  const key = JSON.stringify({
+    resourceId,
+    selected_ids: [...selected].sort(),
+    title,
+  });
+  const eligible = selected.size > 0 && !!title.trim();
+  const [response, setResponse] = useState<{
     key: string;
-    data: ReconstructedMemo;
+    data?: ReconstructedMemo;
+    error?: string;
   }>();
-  const [error, setError] = useState<{ key: string; message: string }>();
-  const [pending, setPending] = useState<string>();
-  useEffect(() => {
-    if (controller.current?.key !== key) controller.current?.request.abort();
-    return () => controller.current?.request.abort();
-  }, [key]);
 
-  async function preview() {
-    controller.current?.request.abort();
+  useEffect(() => {
+    if (!eligible) return;
+    const { resourceId, selected_ids, title } = JSON.parse(key);
     const request = new AbortController();
-    controller.current = { key, request };
-    setPending(key);
-    setError(undefined);
-    try {
-      const data = await requestJson<ReconstructedMemo>(
-        `${API_BASE_URL}/resource/${encodeURIComponent(resourceId)}/reconstruction`,
-        {
-          method: "POST",
-          cache: "no-store",
-          signal: request.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ selected_ids: [...selected], title }),
-        },
-        { errorMessage: "メモを再構成できませんでした。" },
-      );
-      if (!request.signal.aborted) setResult({ key, data });
-    } catch (cause) {
-      if (!request.signal.aborted)
-        setError({
-          key,
-          message:
-            cause instanceof Error
-              ? cause.message
-              : "メモを再構成できませんでした。",
-        });
-    } finally {
-      if (!request.signal.aborted) setPending(undefined);
-    }
-  }
+    const timer = setTimeout(async () => {
+      try {
+        const data = await requestJson<ReconstructedMemo>(
+          `${API_BASE_URL}/resource/${encodeURIComponent(resourceId)}/reconstruction`,
+          {
+            method: "POST",
+            cache: "no-store",
+            signal: request.signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ selected_ids, title }),
+          },
+          { errorMessage: "メモを再構成できませんでした。" },
+        );
+        if (!request.signal.aborted) setResponse({ key, data });
+      } catch (cause) {
+        if (!request.signal.aborted)
+          setResponse({
+            key,
+            error:
+              cause instanceof Error
+                ? cause.message
+                : "メモを再構成できませんでした。",
+          });
+      }
+    }, PREVIEW_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  }, [key, eligible]);
+
+  const current = eligible && response?.key === key ? response : undefined;
   return {
-    result: result?.key === key ? result.data : undefined,
-    error: error?.key === key ? error.message : undefined,
-    busy: pending === key && !controller.current?.request.signal.aborted,
-    preview,
+    result: current?.data,
+    error: current?.error,
+    busy: eligible && !current,
   };
 }

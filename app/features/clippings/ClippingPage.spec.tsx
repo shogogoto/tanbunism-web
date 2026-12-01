@@ -106,7 +106,6 @@ it("creates a saved clipping without visiting resource detail, then reads it aft
   await user.click(screen.getByRole("button", { name: "新しい切り抜き" }));
   await user.click(await screen.findByRole("button", { name: /零の発見/ }));
   await user.click(await screen.findByRole("button", { name: "表示中を選択" }));
-  await user.click(screen.getByRole("button", { name: "再構成" }));
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(
     saved.text,
   );

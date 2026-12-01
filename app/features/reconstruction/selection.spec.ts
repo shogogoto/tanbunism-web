@@ -1,5 +1,9 @@
 import { toGraph } from "~/shared/lib/network";
-import { memoCandidates, withReferencedDefinitions } from "./selection";
+import {
+  MAX_SELECTED,
+  memoCandidates,
+  withRelatedSentences,
+} from "./selection";
 
 const graph = toGraph({
   directed: true,
@@ -43,12 +47,106 @@ it("adds only referenced local candidates and does not mutate the selection", ()
     { b: "二", a: "一", c: "詳細" },
     {},
   );
-  expect([...withReferencedDefinitions(graph, selected, candidates)]).toEqual([
+  expect([...withRelatedSentences(graph, selected, candidates)]).toEqual([
     "b",
     "a",
   ]);
   expect([...selected]).toEqual(["b"]);
-  expect([...withReferencedDefinitions(graph, selected, [])]).toEqual(["b"]);
+  expect([...withRelatedSentences(graph, selected, [])]).toEqual(["b"]);
+});
+
+it("includes definition names, synonyms and aliases in candidate labels", () => {
+  const candidates = memoCandidates(
+    graph,
+    "root",
+    { a: "保持する働き" },
+    {
+      a: { names: ["記憶", "memory"], alias: "M" },
+    },
+  );
+  expect(candidates[0].name).toBe("記憶, memory, M");
+});
+
+it("adds direct semantic neighbours in both directions, resolving quoted definitions", () => {
+  const g = toGraph({
+    directed: true,
+    multigraph: true,
+    graph: {},
+    nodes: [
+      "root",
+      "center",
+      "premise",
+      "conclusion",
+      "example",
+      "general",
+      "opposite",
+      "similar",
+      "reference",
+      "referrer",
+      "quote",
+      "child",
+      "sibling",
+      "distant",
+      "foreign",
+    ].map((id) => ({ id })),
+    edges: [
+      { key: 0, source: "premise", target: "center", type: "to" },
+      { key: 0, source: "center", target: "conclusion", type: "to" },
+      { key: 0, source: "center", target: "example", type: "example" },
+      { key: 0, source: "general", target: "center", type: "example" },
+      { key: 0, source: "opposite", target: "center", type: "anti" },
+      { key: 0, source: "center", target: "similar", type: "similar" },
+      { key: 0, source: "center", target: "reference", type: "resolved" },
+      { key: 0, source: "referrer", target: "center", type: "resolved" },
+      { key: 0, source: "quote", target: "center", type: "quoterm" },
+      { key: 0, source: "example", target: "quote", type: "to" },
+      { key: 0, source: "center", target: "child", type: "below" },
+      { key: 0, source: "center", target: "sibling", type: "sibling" },
+      { key: 0, source: "example", target: "distant", type: "to" },
+      { key: 0, source: "center", target: "foreign", type: "to" },
+    ],
+  });
+  const ids = [
+    "center",
+    "premise",
+    "conclusion",
+    "example",
+    "general",
+    "opposite",
+    "similar",
+    "reference",
+    "referrer",
+    "child",
+    "sibling",
+    "distant",
+  ];
+  const candidates = ids.map((id) => ({ id, text: id, name: "", depth: 0 }));
+  const original = new Set(["center"]);
+  const expanded = withRelatedSentences(g, original, candidates);
+  expect([...expanded]).toEqual(ids.slice(0, 9));
+  expect([...original]).toEqual(["center"]);
+  expect(withRelatedSentences(g, expanded, candidates).has("distant")).toBe(
+    true,
+  );
+});
+
+it("caps additions at the selection limit without mutating the original", () => {
+  const g = graph.copy();
+  const ids = Array.from(
+    { length: MAX_SELECTED + 10 },
+    (_, i) => `related-${i}`,
+  );
+  for (const id of ids) {
+    g.addNode(id);
+    g.addDirectedEdge("a", id, { etype: "to" });
+  }
+  const selected = new Set(["a"]);
+  const candidates = ids.map((id) => ({ id, text: id, name: "", depth: 0 }));
+  const result = withRelatedSentences(g, selected, candidates);
+  expect(result.size).toBe(MAX_SELECTED);
+  expect(result.has(ids[MAX_SELECTED - 2])).toBe(true);
+  expect(result.has(ids[MAX_SELECTED - 1])).toBe(false);
+  expect(selected.size).toBe(1);
 });
 
 it("terminates on corrupt outline cycles and skips metadata", () => {

@@ -45,7 +45,9 @@ export function memoCandidates(
         result.push({
           id,
           text,
-          name: terms[id]?.names?.join(", ") ?? "",
+          name: [...new Set([...(terms[id]?.names ?? []), terms[id]?.alias])]
+            .filter(Boolean)
+            .join(", "),
           depth: Math.max(0, depth),
         });
       }
@@ -67,22 +69,28 @@ export function memoCandidates(
   return result;
 }
 
-/** Only local definitions are offered. Never cross resource boundaries. */
-export function withReferencedDefinitions(
+/** One hop per click. Semantic links, not the whole outline or resource. */
+export function withRelatedSentences(
   graph: Graph,
   selected: ReadonlySet<string>,
   candidates: MemoCandidate[],
 ) {
-  const allowed = new Set(candidates.map((item) => item.id));
   const result = new Set(selected);
-  const queue = [...selected];
-  for (let i = 0; i < queue.length; i++) {
-    for (const target of succ(graph, queue[i], eqEdgeType("resolved"))) {
-      if (!allowed.has(target) || result.has(target)) continue;
-      if (result.size >= MAX_SELECTED) return result;
-      result.add(target);
-      queue.push(target);
-    }
+  const related = new Set<string>();
+  const canonical = (id: string) =>
+    succ(graph, id, eqEdgeType("quoterm"))[0] ?? id;
+  const relations = new Set(["resolved", "to", "example", "anti", "similar"]);
+  graph.forEachEdge((_, attributes, source, target) => {
+    if (!relations.has(attributes.etype)) return;
+    const a = canonical(source);
+    const b = canonical(target);
+    if (selected.has(a)) related.add(b);
+    if (selected.has(b)) related.add(a);
+  });
+  // Source order makes additions at the limit deterministic; only local candidates qualify.
+  for (const { id } of candidates) {
+    if (result.size >= MAX_SELECTED) break;
+    if (related.has(id)) result.add(id);
   }
   return result;
 }

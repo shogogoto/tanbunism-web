@@ -2,10 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toGraph } from "~/shared/lib/network";
 import MemoExport from "./MemoExport";
-import { downloadMemo } from "./download";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
-vi.mock("./download", () => ({ downloadMemo: vi.fn() }));
 vi.mock("~/features/auth/AuthProvider", () => ({
   useAuth: () => ({ isAuthenticated: true, user: { uid: "reader" } }),
 }));
@@ -47,32 +45,36 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("selects local definitions, previews, copies and downloads; changing selection invalidates export", async () => {
+it("automatically reconstructs selections and related definitions, then copies without export buttons", async () => {
   const user = userEvent.setup();
-  const fetcher = vi.fn().mockResolvedValue(json(memo));
+  const fetcher = vi.fn().mockImplementation(async () => json(memo));
   vi.stubGlobal("fetch", fetcher);
   const clipboard = vi
     .spyOn(navigator.clipboard, "writeText")
     .mockResolvedValue();
   render(<MemoExport />);
   await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
-  expect(screen.getByRole("button", { name: "再構成" })).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "再構成" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "テキスト保存" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
   await user.click(screen.getByRole("checkbox", { name: "{記憶}を思い出す" }));
-  await user.click(screen.getByRole("button", { name: "参照先の定義を追加" }));
+  await user.click(screen.getByRole("button", { name: "関連の追加" }));
   expect(screen.getByRole("checkbox", { name: /保持する働き/ })).toBeChecked();
-  await user.click(screen.getByRole("button", { name: "再構成" }));
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
-  expect(JSON.parse(fetcher.mock.calls[0][1].body).selected_ids).toEqual([
-    "b",
+  expect(JSON.parse(fetcher.mock.lastCall?.[1].body).selected_ids).toEqual([
     "a",
+    "b",
   ]);
   await user.click(screen.getByRole("button", { name: "コピー" }));
   expect(clipboard).toHaveBeenCalledWith(memo.text);
-  await user.click(screen.getByRole("button", { name: "テキスト保存" }));
-  expect(downloadMemo).toHaveBeenCalledWith(memo.text);
   await user.click(screen.getByRole("checkbox", { name: "他の単文" }));
   expect(screen.queryByLabelText("再構成したメモ")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
+  expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
 });
 
 it("keeps selections on failure, does not retry, and closes without saving", async () => {
@@ -86,7 +88,6 @@ it("keeps selections on failure, does not retry, and closes without saving", asy
   render(<MemoExport />);
   await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
   await user.click(screen.getByRole("checkbox", { name: "他の単文" }));
-  await user.click(screen.getByRole("button", { name: "再構成" }));
   await screen.findByRole("alert");
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("checkbox", { name: "他の単文" })).toBeChecked();
@@ -111,7 +112,6 @@ it("displays unresolved-reference warnings instead of silently claiming a valid 
   render(<MemoExport />);
   await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
   await user.click(screen.getByRole("checkbox", { name: "他の単文" }));
-  await user.click(screen.getByRole("button", { name: "再構成" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "記憶の定義が選択されていません",
   );
@@ -131,13 +131,39 @@ it("ignores a late response for a previous selection", async () => {
   render(<MemoExport />);
   await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
   await user.click(screen.getByRole("checkbox", { name: "他の単文" }));
-  await user.click(screen.getByRole("button", { name: "再構成" }));
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
   await user.click(screen.getByRole("checkbox", { name: "{記憶}を思い出す" }));
   expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
-  await user.click(screen.getByRole("button", { name: "再構成" }));
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
   resolveOld?.(json({ ...memo, text: "古い結果" }));
   await waitFor(() =>
     expect(screen.getByLabelText("再構成したメモ")).toHaveValue(memo.text),
   );
+});
+
+it("shows and searches term names even when they are absent from the sentence body", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation(async () => json(memo)),
+  );
+  render(<MemoExport />);
+  await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
+  expect(
+    screen.getByRole("checkbox", { name: "記憶: 保持する働き" }),
+  ).toBeVisible();
+  await user.type(screen.getByRole("textbox", { name: "単文を検索" }), "記憶");
+  expect(
+    screen.getByRole("checkbox", { name: "記憶: 保持する働き" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("checkbox", { name: "他の単文" }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("checkbox", { name: "記憶: 保持する働き" }),
+  );
+  await screen.findByLabelText("再構成したメモ");
+  await user.clear(screen.getByLabelText("タイトル"));
+  expect(screen.queryByLabelText("再構成したメモ")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
 });

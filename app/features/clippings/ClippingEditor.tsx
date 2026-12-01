@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { downloadMemo } from "~/features/reconstruction/download";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -117,25 +116,12 @@ export default function ClippingEditor({
               toast.success("コピーしました");
             } catch {
               setError(
-                "コピーできませんでした。テキスト保存をご利用ください。",
+                "コピーできませんでした。本文を選択してコピーしてください。",
               );
             }
           }}
         >
           コピー
-        </Button>
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={() => {
-            try {
-              downloadMemo(text);
-            } catch {
-              setError("テキストを保存できませんでした。");
-            }
-          }}
-        >
-          テキスト保存
         </Button>
         <Button
           variant="destructive"

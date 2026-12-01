@@ -1,4 +1,4 @@
-import { Copy, Download, FileOutput } from "lucide-react";
+import { Copy, FileOutput } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import ClippingSaveButton from "~/features/clippings/ClippingSaveButton";
@@ -15,11 +15,10 @@ import {
 import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
-import { downloadMemo } from "./download";
 import {
   MAX_SELECTED,
   memoCandidates,
-  withReferencedDefinitions,
+  withRelatedSentences,
 } from "./selection";
 import { useMemoReconstruction } from "./useMemoReconstruction";
 
@@ -57,7 +56,7 @@ export function MemoExportPanel({
   );
   const [query, setQuery] = useState("");
   const [actionError, setActionError] = useState<string>();
-  const { result, error, busy, preview } = useMemoReconstruction(
+  const { result, error, busy } = useMemoReconstruction(
     rootId,
     selected,
     title,
@@ -74,7 +73,9 @@ export function MemoExportPanel({
       setActionError(undefined);
       toast.success("メモをコピーしました");
     } catch {
-      setActionError("コピーできませんでした。テキスト保存をご利用ください。");
+      setActionError(
+        "コピーできませんでした。プレビューの本文を選択してコピーしてください。",
+      );
     }
   }
   return (
@@ -125,13 +126,12 @@ export function MemoExportPanel({
               variant="outline"
               size="sm"
               disabled={!selected.size || selected.size >= MAX_SELECTED}
+              title="参照・前提・帰結・具体例・対比などで直接つながる単文を追加します"
               onClick={() =>
-                setSelected(
-                  withReferencedDefinitions(graph, selected, candidates),
-                )
+                setSelected(withRelatedSentences(graph, selected, candidates))
               }
             >
-              参照先の定義を追加
+              関連の追加
             </Button>
           </div>
           <div className="max-h-[35dvh] overflow-y-auto rounded-md border md:max-h-[55dvh]">
@@ -160,7 +160,11 @@ export function MemoExportPanel({
                   }
                 />
                 <span className="min-w-0 break-words text-sm">
-                  {item.name && <strong>{item.name}: </strong>}
+                  {item.name && (
+                    <>
+                      <strong>{item.name}:</strong>{" "}
+                    </>
+                  )}
                   {item.text}
                 </span>
               </label>
@@ -183,12 +187,11 @@ export function MemoExportPanel({
             maxLength={120}
             onChange={(event) => setTitle(event.target.value)}
           />
-          <Button
-            disabled={!selected.size || !title.trim() || busy}
-            onClick={() => void preview()}
-          >
-            {busy ? "再構成中…" : "再構成"}
-          </Button>
+          {busy && (
+            <output className="block text-sm text-muted-foreground">
+              再構成中…
+            </output>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -218,7 +221,9 @@ export function MemoExportPanel({
             </>
           ) : (
             <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-              単文を選んで「再構成」を押してください。
+              {busy
+                ? "選択した単文からメモを再構成しています。"
+                : "単文を選ぶと、メモが自動で再構成されます。"}
             </p>
           )}
         </section>
@@ -249,20 +254,6 @@ export function MemoExportPanel({
         >
           <Copy className="size-4" />
           コピー
-        </Button>
-        <Button
-          disabled={!result || busy}
-          onClick={() => {
-            if (!result) return;
-            try {
-              downloadMemo(result.text);
-            } catch {
-              setActionError("保存できませんでした。コピーをご利用ください。");
-            }
-          }}
-        >
-          <Download className="size-4" />
-          テキスト保存
         </Button>
       </div>
     </>
