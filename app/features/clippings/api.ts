@@ -14,6 +14,8 @@ export type Clipping = ClippingSummary & {
   text: string;
   valid: boolean;
   warnings: string[];
+  include_title?: boolean | null;
+  include_headings?: boolean | null;
 };
 
 export function clippingRequest<T>(

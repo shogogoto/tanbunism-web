@@ -28,12 +28,16 @@ const source = {
     directed: true,
     multigraph: true,
     graph: {},
-    nodes: [{ id: "source" }, { id: "sentence" }],
-    edges: [{ key: 0, source: "source", target: "sentence", type: "below" }],
+    nodes: [{ id: "source" }, { id: "sentence" }, { id: "another" }],
+    edges: [
+      { key: 0, source: "source", target: "sentence", type: "below" },
+      { key: 0, source: "sentence", target: "another", type: "sibling" },
+    ],
   },
   uids: {
     source: "# 零の発見",
     sentence: "インド->アラビア->ヨーロッパと伝えられた",
+    another: "別の単文",
   },
   terms: { sentence: { names: ["筆算"], alias: null } },
   resource_info: {
@@ -73,6 +77,12 @@ function view(initial = "/clippings") {
     </MemoryRouter>,
   );
 }
+beforeEach(() => {
+  vi.mocked(getResourceDetailResourceResourceIdGet).mockResolvedValue({
+    status: 200,
+    data: source,
+  } as never);
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -113,20 +123,22 @@ it("creates a saved clipping without visiting resource detail, then reads it aft
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
-  expect(await screen.findByLabelText("本文")).toHaveValue(saved.text);
+  expect((await screen.findByLabelText("本文")).textContent).toBe(saved.text);
   expect(stored?.title).toBe("零の発見");
   const uid = stored?.uid;
   first.unmount();
   vi.mocked(getResourceDetailResourceResourceIdGet).mockClear();
   view(`/clippings?clip=${uid}`);
-  expect(await screen.findByLabelText("本文")).toHaveValue(saved.text);
+  expect((await screen.findByLabelText("本文")).textContent).toBe(saved.text);
   expect(getResourceDetailResourceResourceIdGet).not.toHaveBeenCalled();
 });
 
-it("edits saved text with revision and confirms deletion without changing the source", async () => {
+it("restores saved checkboxes, updates the same clipping and reopens the new selection", async () => {
   const user = userEvent.setup();
   let stored: Clipping | undefined = { ...saved };
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) => {
+    if (new URL(url).pathname.endsWith("/reconstruction"))
+      return json({ text: "別の単文\n", valid: true, warnings: [] });
     if (init.method === "PUT") {
       stored = { ...saved, ...JSON.parse(String(init.body)), revision: 2 };
       return json(stored);
@@ -145,15 +157,51 @@ it("edits saved text with revision and confirms deletion without changing the so
   });
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
-  const text = await screen.findByLabelText("本文");
-  await user.clear(text);
-  await user.type(text, "# 編集\n  学びのメモ\n");
+  expect((await screen.findByLabelText("本文")).tagName).toBe("PRE");
+  expect(
+    screen.queryByRole("textbox", { name: "本文" }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "選択を編集" }));
+  const selected = await screen.findByRole("checkbox", { name: /筆算:/ });
+  expect(selected).toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: "タイトルを本文に含める" }),
+  ).toBeChecked();
+  await user.click(selected);
+  await user.click(screen.getByRole("checkbox", { name: "別の単文" }));
+  await user.click(
+    screen.getByRole("checkbox", { name: "タイトルを本文に含める" }),
+  );
+  await user.click(screen.getByRole("checkbox", { name: "小見出しを含める" }));
+  await screen.findByLabelText("再構成したメモ");
   await user.click(screen.getByRole("button", { name: "変更を保存" }));
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "変更を保存" })).toBeDisabled(),
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
   const update = fetcher.mock.calls.find(([, init]) => init?.method === "PUT");
   expect(JSON.parse(String(update?.[1]?.body)).revision).toBe(1);
+  expect(JSON.parse(String(update?.[1]?.body))).toMatchObject({
+    selected_ids: ["another"],
+    include_title: false,
+    include_headings: true,
+  });
+  expect(update?.[0]).toMatch(/\/clippings\/clip$/);
+  expect(screen.getByLabelText("本文").textContent).toBe("別の単文\n");
+  await user.click(screen.getByRole("button", { name: "選択を編集" }));
+  expect(
+    await screen.findByRole("checkbox", { name: "別の単文" }),
+  ).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /筆算:/ })).not.toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: "タイトルを本文に含める" }),
+  ).not.toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: "小見出しを含める" }),
+  ).toBeChecked();
+  await user.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
   await user.click(screen.getByRole("button", { name: "削除" }));
   const confirmation = screen.getByRole("alertdialog");
   expect(
@@ -177,13 +225,17 @@ it("edits saved text with revision and confirms deletion without changing the so
 it("retains a draft on a conflict and does not retry writes", async () => {
   const user = userEvent.setup();
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) =>
-    init.method === "PUT"
-      ? json({ detail: "別の画面で更新されています" }, 409)
-      : json(new URL(url).pathname === "/clippings" ? [saved] : saved),
+    new URL(url).pathname.endsWith("/reconstruction")
+      ? json({ text: saved.text, valid: true, warnings: [] })
+      : init.method === "PUT"
+        ? json({ detail: "別の画面で更新されています" }, 409)
+        : json(new URL(url).pathname === "/clippings" ? [saved] : saved),
   );
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
+  await user.click(await screen.findByRole("button", { name: "選択を編集" }));
   await user.type(await screen.findByLabelText("タイトル"), "追記");
+  await screen.findByLabelText("再構成したメモ");
   await user.click(screen.getByRole("button", { name: "変更を保存" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("別の画面で更新");
   expect(screen.getByLabelText("タイトル")).toHaveValue("零の発見追記");
@@ -232,4 +284,75 @@ it("does not offer saving to a guest", () => {
     />,
   );
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("keeps the saved snapshot on cancel and never writes checkbox drafts automatically", async () => {
+  const user = userEvent.setup();
+  const fetcher = vi.fn(async (url: string, _init: RequestInit = {}) =>
+    json(
+      new URL(url).pathname.endsWith("/reconstruction")
+        ? { text: "変更プレビュー", valid: true, warnings: [] }
+        : new URL(url).pathname === "/clippings"
+          ? [saved]
+          : saved,
+    ),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  view("/clippings?clip=clip");
+  await user.click(await screen.findByRole("button", { name: "選択を編集" }));
+  await user.click(await screen.findByRole("checkbox", { name: "別の単文" }));
+  await screen.findByLabelText("再構成したメモ");
+  await user.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(screen.getByLabelText("本文").textContent).toBe(saved.text);
+  expect(
+    fetcher.mock.calls.filter(
+      ([, init]) => (init as RequestInit)?.method === "PUT",
+    ),
+  ).toHaveLength(0);
+});
+
+it("still shows and copies saved text if the source was deleted", async () => {
+  const user = userEvent.setup();
+  vi.mocked(getResourceDetailResourceResourceIdGet).mockResolvedValue({
+    status: 404,
+    data: { detail: "missing" },
+  } as never);
+  const fetcher = vi.fn(async (url: string) =>
+    json(new URL(url).pathname === "/clippings" ? [saved] : saved),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  view("/clippings?clip=clip");
+  expect((await screen.findByLabelText("本文")).textContent).toBe(saved.text);
+  await user.click(screen.getByRole("button", { name: "選択を編集" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "元のリソースを読み込めない",
+  );
+  expect(
+    screen.queryByRole("button", { name: "変更を保存" }),
+  ).not.toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole("button", { name: "コピー" })).toBeEnabled();
+});
+
+it("warns about missing saved sentences instead of silently saving a reduced selection", async () => {
+  const user = userEvent.setup();
+  const snapshot = { ...saved, selected_ids: ["removed"] };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      json(new URL(url).pathname === "/clippings" ? [snapshot] : snapshot),
+    ),
+  );
+  view("/clippings?clip=clip");
+  await user.click(await screen.findByRole("button", { name: "選択を編集" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "保存時の単文が1件見つかりません",
+  );
+  expect(screen.getByRole("button", { name: "変更を保存" })).toBeDisabled();
 });

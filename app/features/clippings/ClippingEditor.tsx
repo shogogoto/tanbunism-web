@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { MemoExportPanel } from "~/features/reconstruction/MemoExport";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,12 +11,12 @@ import {
   AlertDialogTitle,
 } from "~/shared/components/ui/alert-dialog";
 import { Button } from "~/shared/components/ui/button";
-import { Input } from "~/shared/components/ui/input";
-import { Label } from "~/shared/components/ui/label";
-import { Textarea } from "~/shared/components/ui/textarea";
+import { Dialog, DialogContent } from "~/shared/components/ui/dialog";
+import ClippingSource from "./ClippingSource";
 import CopyClipping from "./CopyClipping";
 import { type Clipping, clippingRequest } from "./api";
 
+/** Saved snapshots are read-only; editing always goes through sentence selection. */
 export default function ClippingEditor({
   clipping,
   onSaved,
@@ -25,38 +26,26 @@ export default function ClippingEditor({
   onSaved: (saved: Clipping) => void;
   onDeleted: () => void;
 }) {
-  const [title, setTitle] = useState(clipping.title);
-  const [text, setText] = useState(clipping.text);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const locked = useRef(false);
-  const changed = title !== clipping.title || text !== clipping.text;
-  async function change(remove = false) {
+  async function remove() {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
     setError(undefined);
     try {
-      if (remove) {
-        await clippingRequest<void>(
-          `/${clipping.uid}?revision=${clipping.revision}`,
-          "DELETE",
-        );
-        onDeleted();
-        toast.success("切り抜きを削除しました");
-      } else {
-        const saved = await clippingRequest<Clipping>(
-          `/${clipping.uid}`,
-          "PUT",
-          { title, text, revision: clipping.revision },
-        );
-        onSaved(saved);
-        toast.success("切り抜きを更新しました");
-      }
+      await clippingRequest<void>(
+        `/${clipping.uid}?revision=${clipping.revision}`,
+        "DELETE",
+      );
+      onDeleted();
+      toast.success("切り抜きを削除しました");
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "保存できませんでした。",
+        cause instanceof Error ? cause.message : "削除できませんでした。",
       );
     } finally {
       locked.current = false;
@@ -65,33 +54,28 @@ export default function ClippingEditor({
   }
   return (
     <section
-      aria-label="切り抜きの編集"
+      aria-label="切り抜きの内容"
       className="min-w-0 space-y-3 rounded-lg border p-4"
     >
       <p className="text-sm text-muted-foreground">
         出典: {clipping.resource_name} ·{" "}
         {new Date(clipping.updated).toLocaleDateString("ja-JP")}
       </p>
-      <Label htmlFor="clipping-title">タイトル</Label>
-      <Input
-        id="clipping-title"
-        value={title}
-        maxLength={120}
-        disabled={busy}
-        onChange={(event) => setTitle(event.target.value)}
-      />
-      <Label htmlFor="clipping-text">本文</Label>
-      <Textarea
-        id="clipping-text"
-        value={text}
-        maxLength={64000}
-        disabled={busy}
-        className="min-h-80 max-h-[60dvh] font-mono leading-relaxed"
-        onChange={(event) => setText(event.target.value)}
-      />
-      {!changed && clipping.warnings.length > 0 && (
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="min-w-0 break-words font-semibold">{clipping.title}</h2>
+        <Button disabled={busy} onClick={() => setEditing(true)}>
+          選択を編集
+        </Button>
+      </header>
+      <pre
+        aria-label="本文"
+        className="max-h-[55dvh] min-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-md border p-3 font-mono text-sm leading-relaxed"
+      >
+        {clipping.text}
+      </pre>
+      {clipping.warnings.length > 0 && (
         <div role="alert" className="text-sm text-amber-700">
-          {clipping.warnings.map((warning) => (
+          {[...new Set(clipping.warnings)].map((warning) => (
             <p key={warning}>{warning}</p>
           ))}
         </div>
@@ -101,14 +85,8 @@ export default function ClippingEditor({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={!changed || busy || !title.trim() || !text.trim()}
-          onClick={() => void change()}
-        >
-          変更を保存
-        </Button>
-        <CopyClipping text={text} disabled={busy} />
+      <div className="flex flex-wrap items-center gap-3">
+        <CopyClipping text={clipping.text} disabled={busy} />
         <Button
           variant="destructive"
           disabled={busy}
@@ -117,9 +95,21 @@ export default function ClippingEditor({
           削除
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        ここでの編集は元の読書メモには反映されません。
-      </p>
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-6xl">
+          {editing && (
+            <ClippingSource resourceId={clipping.resource_id}>
+              <MemoExportPanel
+                initial={clipping}
+                onSaved={(saved) => {
+                  setEditing(false);
+                  onSaved(saved);
+                }}
+              />
+            </ClippingSource>
+          )}
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -138,7 +128,7 @@ export default function ClippingEditor({
             <Button
               variant="destructive"
               disabled={busy}
-              onClick={() => void change(true)}
+              onClick={() => void remove()}
             >
               削除する
             </Button>

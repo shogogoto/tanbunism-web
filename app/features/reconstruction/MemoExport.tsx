@@ -41,22 +41,38 @@ export default function MemoExport() {
 
 export function MemoExportPanel({
   onSaved,
-}: { onSaved?: (saved: Clipping) => void } = {}) {
+  initial,
+}: { onSaved?: (saved: Clipping) => void; initial?: Clipping } = {}) {
   const { graph, uids, terms, rootId, resource_info, metadataSentenceIds } =
     useResourceDetail();
   const candidates = useMemo(
     () => memoCandidates(graph, rootId, uids, terms, metadataSentenceIds),
     [graph, rootId, uids, terms, metadataSentenceIds],
   );
+  const availableIds = useMemo(
+    () => new Set(candidates.map((item) => item.id)),
+    [candidates],
+  );
   const [selected, setSelected] = useState<ReadonlySet<string>>(
-    () => new Set(),
+    () =>
+      new Set(
+        (initial?.selected_ids ?? []).filter((id) => availableIds.has(id)),
+      ),
   );
   const [title, setTitle] = useState(
-    resource_info.resource.name.replace(/^#+\s*/u, "").slice(0, 120),
+    initial?.title ??
+      resource_info.resource.name.replace(/^#+\s*/u, "").slice(0, 120),
   );
   const [query, setQuery] = useState("");
-  const [includeTitle, setIncludeTitle] = useState(false);
-  const [includeHeadings, setIncludeHeadings] = useState(false);
+  const [includeTitle, setIncludeTitle] = useState(
+    initial?.include_title ?? /^#\s/u.test(initial?.text ?? ""),
+  );
+  const [includeHeadings, setIncludeHeadings] = useState(
+    initial?.include_headings ?? /^\s*#{2,6}\s/mu.test(initial?.text ?? ""),
+  );
+  const missing = (initial?.selected_ids ?? []).filter(
+    (id) => !availableIds.has(id),
+  ).length;
   const [relatedLimit, setRelatedLimit] = useState(false);
   const { result, error, busy } = useMemoReconstruction(
     rootId,
@@ -73,11 +89,19 @@ export function MemoExportPanel({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>読書メモを書き出す</DialogTitle>
+        <DialogTitle>
+          {initial ? "切り抜きの選択を編集" : "読書メモを書き出す"}
+        </DialogTitle>
         <DialogDescription>
           単文を選び、階層と関係を保ったメモに再構成します。元のリソースは変更しません。
         </DialogDescription>
       </DialogHeader>
+      {missing > 0 && (
+        <p role="alert" className="text-sm text-amber-700">
+          保存時の単文が{missing}
+          件見つかりません。元のリソースが変更されています。選択を確認してから保存してください。
+        </p>
+      )}
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto md:grid md:grid-cols-2 md:items-start">
         <section className="shrink-0 space-y-3" aria-label="単文の選択">
           <Input
@@ -247,6 +271,7 @@ export function MemoExportPanel({
       </div>
       <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t pt-3">
         <ClippingSaveButton
+          initial={initial}
           onSaved={onSaved}
           draft={
             result && !busy
@@ -255,6 +280,8 @@ export function MemoExportPanel({
                   selected_ids: [...selected],
                   title,
                   text: result.text,
+                  include_title: includeTitle,
+                  include_headings: includeHeadings,
                 }
               : undefined
           }

@@ -10,14 +10,18 @@ export type ClippingDraft = {
   selected_ids: string[];
   title: string;
   text: string;
+  include_title?: boolean;
+  include_headings?: boolean;
 };
 
 export default function ClippingSaveButton({
   draft,
   onSaved,
+  initial,
 }: {
   draft?: ClippingDraft;
   onSaved?: (saved: Clipping) => void;
+  initial?: Clipping;
 }) {
   const { isAuthenticated } = useAuth();
   const attempt = useRef<{ key: string; uid: string } | null>(null);
@@ -36,10 +40,22 @@ export default function ClippingSaveButton({
     setBusy(true);
     setError(undefined);
     try {
-      const clipping = await clippingRequest<Clipping>("", "POST", {
-        ...draft,
-        uid,
-      });
+      const content = {
+        title: draft.title,
+        text: draft.text,
+        selected_ids: draft.selected_ids,
+        include_title: draft.include_title,
+        include_headings: draft.include_headings,
+      };
+      const clipping = initial
+        ? await clippingRequest<Clipping>(`/${initial.uid}`, "PUT", {
+            ...content,
+            revision: initial.revision,
+          })
+        : await clippingRequest<Clipping>("", "POST", {
+            ...draft,
+            uid,
+          });
       setSaved({ key, clipping });
       toast.success("切り抜きを保存しました");
       onSaved?.(clipping);
@@ -72,7 +88,7 @@ export default function ClippingSaveButton({
         onClick={() => void save()}
       >
         <Save className="size-4" />
-        {busy ? "保存中…" : "切り抜きを保存"}
+        {busy ? "保存中…" : initial ? "変更を保存" : "切り抜きを保存"}
       </Button>
     </div>
   );
