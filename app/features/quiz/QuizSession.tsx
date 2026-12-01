@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
+import BookmarkButton from "~/features/bookmarks/BookmarkButton";
 import { usePublishReviewProgress } from "~/features/review/ReviewProgress";
 import {
   Alert,
@@ -324,6 +325,7 @@ function QuizQuestion({
                 {recommendation.quiz_type.toUpperCase()}
               </Badge>
               <RecommendationReason reason={recommendation.reason} />
+              <BookmarkButton kind="quiz" targetId={quiz.quiz_id} />
               {result && (
                 <Badge variant={result.isCorrect ? "default" : "destructive"}>
                   {result.isCorrect ? "正解" : "不正解"}

@@ -8,6 +8,7 @@ import {
 import { Outlet, useLocation, useMatch, useRevalidator } from "react-router";
 import { useSWRConfig } from "swr";
 import { useAuth } from "~/features/auth/AuthProvider";
+import { BookmarkProvider } from "~/features/bookmarks/BookmarkProvider";
 import GlobalHotkeys, {
   HotkeyProvider,
 } from "~/features/hotkeys/GlobalHotkeys";
@@ -34,11 +35,13 @@ export default function SidebarLayout() {
   return (
     <HistoryPanelProvider>
       <NotificationProvider userId={user?.uid}>
-        <HotkeyProvider>
-          <ReviewProgressProvider key={user?.uid ?? "guest"}>
-            <SidebarShell isMobile={isMobile} />
-          </ReviewProgressProvider>
-        </HotkeyProvider>
+        <BookmarkProvider userId={user?.uid}>
+          <HotkeyProvider>
+            <ReviewProgressProvider key={user?.uid ?? "guest"}>
+              <SidebarShell isMobile={isMobile} />
+            </ReviewProgressProvider>
+          </HotkeyProvider>
+        </BookmarkProvider>
       </NotificationProvider>
     </HistoryPanelProvider>
   );

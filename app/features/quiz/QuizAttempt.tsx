@@ -1,6 +1,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSWRConfig } from "swr";
+import BookmarkButton from "~/features/bookmarks/BookmarkButton";
 import { invalidateGamification } from "~/features/gamification/invalidate";
 import {
   Alert,
@@ -240,6 +241,7 @@ export default function QuizAttempt({
         </p>
       )}
       <div className="flex items-center justify-between gap-2">
+        <BookmarkButton kind="quiz" targetId={quiz.quiz_id} />
         {allowReport && (
           <QuizReportButton
             quizId={quiz.quiz_id}

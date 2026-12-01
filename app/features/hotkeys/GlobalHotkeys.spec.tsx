@@ -98,6 +98,17 @@ function renderHotkeys(children?: ReactNode, initialEntry = "/") {
   );
 }
 
+it("g b opens bookmarks only when signed in and not typing", async () => {
+  renderHotkeys();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("textbox", { name: "入力欄" }));
+  await user.keyboard("gb");
+  expect(screen.getByLabelText("現在地")).toHaveTextContent("/");
+  await user.click(screen.getByRole("button", { name: "入力を終了" }));
+  await user.keyboard("gb");
+  expect(screen.getByLabelText("現在地")).toHaveTextContent("/bookmarks");
+});
+
 function GameMenuTabs({ overlay = false }: { overlay?: boolean }) {
   const [active, setActive] = useState("ステータス");
   return (

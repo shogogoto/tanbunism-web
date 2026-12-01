@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import BookmarkButton from "~/features/bookmarks/BookmarkButton";
 import SentenceQuizActions from "~/features/resource/detail/SentenceQuizActions";
 import Loading from "~/shared/components/Loading";
 import {
@@ -412,7 +413,8 @@ export default function MainView({
                 </div>
               )}
               {!preview && (
-                <div className="mx-6 mt-3 border-t pt-3">
+                <div className="mx-6 mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
+                  <BookmarkButton kind="tanbun" targetId={headerTanbun.uid} />
                   <SentenceQuizActions
                     sentenceId={headerTanbun.uid}
                     resourceId={headerLocation.resource.uid}

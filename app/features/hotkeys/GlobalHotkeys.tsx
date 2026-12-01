@@ -65,6 +65,7 @@ export function HotkeyProvider({ children }: PropsWithChildren) {
                     <HotkeyRow keys={["g", "g"]} label="ゲームへ移動" />
                     <HotkeyRow keys={["g", "p"]} label="プロフィールへ移動" />
                     <HotkeyRow keys={["g", "n"]} label="通知へ移動" />
+                    <HotkeyRow keys={["g", "b"]} label="ブックマークへ移動" />
                     <HotkeyRow keys={["g", "i"]} label="インポートへ移動" />
                   </>
                 )}
@@ -341,6 +342,7 @@ export default function GlobalHotkeys() {
           ? () => navigate(`/user/${user.username || user.uid}`)
           : undefined,
         n: isAuthenticated ? () => navigate("/notifications") : undefined,
+        b: isAuthenticated ? () => navigate("/bookmarks") : undefined,
         i: isAuthenticated ? () => navigate("/import") : undefined,
         s: () => navigate("/search"),
         q: () => navigate("/search?type=quiz"),

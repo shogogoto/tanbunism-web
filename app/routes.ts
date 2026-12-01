@@ -26,6 +26,7 @@ export default [
     route("answers", "routes/answers.tsx"),
     route("achievement", "routes/achievement.tsx"),
     route("notifications", "routes/notifications.tsx"),
+    route("bookmarks", "routes/bookmarks.tsx"),
     route("import", "routes/import.tsx"),
 
     route("dashboard", "routes/dashboard.tsx"),

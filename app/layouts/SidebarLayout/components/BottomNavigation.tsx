@@ -1,6 +1,7 @@
 import {
   Bell,
   BookOpen,
+  Bookmark,
   CircleUserRound,
   Gamepad2,
   LayoutDashboard,
@@ -28,6 +29,13 @@ export default function BottomNavigation() {
         />
       )}
       <NavigationItem to="/search" label="検索" icon={<Search />} />
+      {isAuthenticated && (
+        <NavigationItem
+          to="/bookmarks"
+          label="ブックマーク"
+          icon={<Bookmark />}
+        />
+      )}
       {!isAuthenticated && (
         <>
           <NavigationItem to="/login" label="ログイン" icon={<LogIn />} />

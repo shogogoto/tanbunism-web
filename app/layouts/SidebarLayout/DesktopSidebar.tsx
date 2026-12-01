@@ -1,6 +1,7 @@
 import {
   Bell,
   BookOpen,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   CircleUserRound,
@@ -34,6 +35,7 @@ export default function DesktopSidebar({ collapsed, onToggle }: Props) {
     ? [
         { to: "/review", label: "復習", icon: BookOpen },
         { to: "/game", label: "ゲーム", icon: Gamepad2 },
+        { to: "/bookmarks", label: "ブックマーク", icon: Bookmark },
         {
           to: "/dashboard",
           label: "ダッシュボード",

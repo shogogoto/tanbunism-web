@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
+import BookmarkButton from "~/features/bookmarks/BookmarkButton";
 import {
   type SentenceQuizStatus,
   listCreatedQuizSentences,
@@ -128,6 +129,9 @@ export default function ResourceDetail({ id }: Props) {
               resource={resource}
             />
             <Presenter id={resource.uid} />
+            <div className="flex justify-end">
+              <BookmarkButton kind="resource" targetId={resource.uid} />
+            </div>
             <ResourceMeta info={resource_info} />
             <ResourceStats stats={resource_stats} resourceId={resource.uid} />
             <Separator className="my-4" />
