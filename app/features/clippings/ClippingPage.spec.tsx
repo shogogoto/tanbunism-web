@@ -158,10 +158,17 @@ it("restores saved checkboxes, updates the same clipping and reopens the new sel
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
   expect((await screen.findByLabelText("本文")).tagName).toBe("PRE");
+  const actions = screen.getByRole("group", { name: "切り抜きの操作" });
+  expect(
+    within(actions)
+      .getAllByRole("button")
+      .map((button) => button.textContent?.trim()),
+  ).toEqual(["編集", "コピー", "削除"]);
+  expect(within(actions).queryByRole("checkbox")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("textbox", { name: "本文" }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "選択を編集" }));
+  await user.click(screen.getByRole("button", { name: "編集" }));
   const selected = await screen.findByRole("checkbox", { name: /筆算:/ });
   expect(selected).toBeChecked();
   expect(
@@ -187,7 +194,7 @@ it("restores saved checkboxes, updates the same clipping and reopens the new sel
   });
   expect(update?.[0]).toMatch(/\/clippings\/clip$/);
   expect(screen.getByLabelText("本文").textContent).toBe("別の単文\n");
-  await user.click(screen.getByRole("button", { name: "選択を編集" }));
+  await user.click(screen.getByRole("button", { name: "編集" }));
   expect(
     await screen.findByRole("checkbox", { name: "別の単文" }),
   ).toBeChecked();
@@ -233,7 +240,7 @@ it("retains a draft on a conflict and does not retry writes", async () => {
   );
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
-  await user.click(await screen.findByRole("button", { name: "選択を編集" }));
+  await user.click(await screen.findByRole("button", { name: "編集" }));
   await user.type(await screen.findByLabelText("タイトル"), "追記");
   await screen.findByLabelText("再構成したメモ");
   await user.click(screen.getByRole("button", { name: "変更を保存" }));
@@ -299,7 +306,7 @@ it("keeps the saved snapshot on cancel and never writes checkbox drafts automati
   );
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
-  await user.click(await screen.findByRole("button", { name: "選択を編集" }));
+  await user.click(await screen.findByRole("button", { name: "編集" }));
   await user.click(await screen.findByRole("checkbox", { name: "別の単文" }));
   await screen.findByLabelText("再構成したメモ");
   await user.keyboard("{Escape}");
@@ -326,7 +333,7 @@ it("still shows and copies saved text if the source was deleted", async () => {
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
   expect((await screen.findByLabelText("本文")).textContent).toBe(saved.text);
-  await user.click(screen.getByRole("button", { name: "選択を編集" }));
+  await user.click(screen.getByRole("button", { name: "編集" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "元のリソースを読み込めない",
   );
@@ -350,7 +357,7 @@ it("warns about missing saved sentences instead of silently saving a reduced sel
     ),
   );
   view("/clippings?clip=clip");
-  await user.click(await screen.findByRole("button", { name: "選択を編集" }));
+  await user.click(await screen.findByRole("button", { name: "編集" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "保存時の単文が1件見つかりません",
   );

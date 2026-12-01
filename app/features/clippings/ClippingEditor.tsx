@@ -61,12 +61,27 @@ export default function ClippingEditor({
         出典: {clipping.resource_name} ·{" "}
         {new Date(clipping.updated).toLocaleDateString("ja-JP")}
       </p>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="min-w-0 break-words font-semibold">{clipping.title}</h2>
-        <Button disabled={busy} onClick={() => setEditing(true)}>
-          選択を編集
+      <h2 className="min-w-0 break-words font-semibold">{clipping.title}</h2>
+      <fieldset
+        aria-label="切り抜きの操作"
+        className="flex min-w-0 items-center gap-2"
+      >
+        <Button
+          disabled={busy}
+          onClick={() => setEditing(true)}
+          title="単文の選択を編集"
+        >
+          編集
         </Button>
-      </header>
+        <CopyClipping text={clipping.text} disabled={busy} />
+        <Button
+          variant="destructive"
+          disabled={busy}
+          onClick={() => setConfirmDelete(true)}
+        >
+          削除
+        </Button>
+      </fieldset>
       <pre
         aria-label="本文"
         className="max-h-[55dvh] min-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-md border p-3 font-mono text-sm leading-relaxed"
@@ -85,16 +100,6 @@ export default function ClippingEditor({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <CopyClipping text={clipping.text} disabled={busy} />
-        <Button
-          variant="destructive"
-          disabled={busy}
-          onClick={() => setConfirmDelete(true)}
-        >
-          削除
-        </Button>
-      </div>
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-6xl">
           {editing && (

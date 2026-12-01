@@ -71,7 +71,9 @@ it("automatically reconstructs selections and related definitions, then copies w
     "b",
   ]);
   await user.click(screen.getByRole("button", { name: "コピー" }));
-  expect(clipboard).toHaveBeenCalledWith(memo.text);
+  expect(clipboard).toHaveBeenCalledWith(
+    `--------\n${memo.text.trimEnd()}\n--------`,
+  );
   await user.click(screen.getByRole("checkbox", { name: "他の単文" }));
   expect(screen.queryByLabelText("再構成したメモ")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
@@ -230,9 +232,6 @@ it("omits the title by default, toggles headings automatically and frames only c
     expect(screen.getByLabelText("再構成したメモ")).toHaveValue(
       "# 元のメモ\n## 小見出し\n記憶: 保持する働き\n",
     ),
-  );
-  await user.click(
-    screen.getByRole("checkbox", { name: "区切り線を付けてコピー" }),
   );
   await user.click(screen.getByRole("button", { name: "コピー" }));
   expect(clipboard).toHaveBeenCalledWith(
