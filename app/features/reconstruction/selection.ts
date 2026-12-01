@@ -69,14 +69,16 @@ export function memoCandidates(
   return result;
 }
 
-/** One hop per click. Semantic links, not the whole outline or resource. */
+/** Follow semantic links transitively, bounded by the selection limit. */
 export function withRelatedSentences(
   graph: Graph,
   selected: ReadonlySet<string>,
   candidates: MemoCandidate[],
 ) {
   const result = new Set(selected);
-  const related = new Set<string>();
+  const allowed = new Set([...selected, ...candidates.map((item) => item.id)]);
+  const rank = new Map(candidates.map((item, index) => [item.id, index]));
+  const related = new Map<string, Set<string>>();
   const canonical = (id: string) =>
     succ(graph, id, eqEdgeType("quoterm"))[0] ?? id;
   const relations = new Set(["resolved", "to", "example", "anti", "similar"]);
@@ -84,13 +86,23 @@ export function withRelatedSentences(
     if (!relations.has(attributes.etype)) return;
     const a = canonical(source);
     const b = canonical(target);
-    if (selected.has(a)) related.add(b);
-    if (selected.has(b)) related.add(a);
+    if (!allowed.has(a) || !allowed.has(b)) return;
+    if (!related.has(a)) related.set(a, new Set());
+    if (!related.has(b)) related.set(b, new Set());
+    related.get(a)?.add(b);
+    related.get(b)?.add(a);
   });
-  // Source order makes additions at the limit deterministic; only local candidates qualify.
-  for (const { id } of candidates) {
-    if (result.size >= MAX_SELECTED) break;
-    if (related.has(id)) result.add(id);
+  const queue = [...selected];
+  for (let index = 0; index < queue.length; index++) {
+    const targets = [...(related.get(queue[index]) ?? [])].sort(
+      (a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0),
+    );
+    for (const id of targets) {
+      if (result.has(id)) continue;
+      if (result.size >= MAX_SELECTED) return result;
+      result.add(id);
+      queue.push(id);
+    }
   }
   return result;
 }

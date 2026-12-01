@@ -14,11 +14,15 @@ export function useMemoReconstruction(
   resourceId: string,
   selected: ReadonlySet<string>,
   title: string,
+  includeTitle = true,
+  includeHeadings = false,
 ) {
   const key = JSON.stringify({
     resourceId,
     selected_ids: [...selected].sort(),
     title,
+    include_title: includeTitle,
+    include_headings: includeHeadings,
   });
   const eligible = selected.size > 0 && !!title.trim();
   const [response, setResponse] = useState<{
@@ -29,7 +33,7 @@ export function useMemoReconstruction(
 
   useEffect(() => {
     if (!eligible) return;
-    const { resourceId, selected_ids, title } = JSON.parse(key);
+    const { resourceId, ...body } = JSON.parse(key);
     const request = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -40,7 +44,7 @@ export function useMemoReconstruction(
             cache: "no-store",
             signal: request.signal,
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ selected_ids, title }),
+            body: JSON.stringify(body),
           },
           { errorMessage: "メモを再構成できませんでした。" },
         );

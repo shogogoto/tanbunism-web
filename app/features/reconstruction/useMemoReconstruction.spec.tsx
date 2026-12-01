@@ -39,6 +39,8 @@ it("debounces checkbox and title changes, skipping empty selections and titles",
   expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
     selected_ids: ["a", "b"],
     title: "新タイトル",
+    include_title: true,
+    include_headings: false,
   });
   expect(result.current.result).toEqual(memo);
   rerender({ ...initial, selected: new Set(["a"]), title: " " });

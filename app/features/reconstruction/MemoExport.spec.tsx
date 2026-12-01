@@ -167,3 +167,50 @@ it("shows and searches term names even when they are absent from the sentence bo
   expect(screen.queryByLabelText("再構成したメモ")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
 });
+
+it("omits the title by default, toggles headings automatically and frames only copied text", async () => {
+  const user = userEvent.setup();
+  const fetcher = vi.fn().mockImplementation(async (_url, init) => {
+    const body = JSON.parse(init.body);
+    return json({
+      ...memo,
+      text: `${body.include_title ? "# 元のメモ\n" : ""}${body.include_headings ? "## 小見出し\n" : ""}記憶: 保持する働き\n`,
+    });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const clipboard = vi
+    .spyOn(navigator.clipboard, "writeText")
+    .mockResolvedValue();
+  render(<MemoExport />);
+  await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
+  await user.click(
+    screen.getByRole("checkbox", { name: /記憶: 保持する働き/ }),
+  );
+  expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(
+    "記憶: 保持する働き\n",
+  );
+  await user.click(
+    screen.getByRole("checkbox", { name: "タイトルを本文に含める" }),
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("再構成したメモ")).toHaveValue(
+      "# 元のメモ\n記憶: 保持する働き\n",
+    ),
+  );
+  await user.click(screen.getByRole("checkbox", { name: "小見出しを含める" }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("再構成したメモ")).toHaveValue(
+      "# 元のメモ\n## 小見出し\n記憶: 保持する働き\n",
+    ),
+  );
+  await user.click(
+    screen.getByRole("checkbox", { name: "区切り線を付けてコピー" }),
+  );
+  await user.click(screen.getByRole("button", { name: "コピー" }));
+  expect(clipboard).toHaveBeenCalledWith(
+    "--------\n# 元のメモ\n## 小見出し\n記憶: 保持する働き\n--------",
+  );
+  expect(screen.getByLabelText("再構成したメモ")).not.toHaveValue(
+    expect.stringContaining("--------"),
+  );
+});

@@ -13,6 +13,7 @@ import { Button } from "~/shared/components/ui/button";
 import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
+import CopyClipping from "./CopyClipping";
 import { type Clipping, clippingRequest } from "./api";
 
 export default function ClippingEditor({
@@ -107,22 +108,7 @@ export default function ClippingEditor({
         >
           変更を保存
         </Button>
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(text);
-              toast.success("コピーしました");
-            } catch {
-              setError(
-                "コピーできませんでした。本文を選択してコピーしてください。",
-              );
-            }
-          }}
-        >
-          コピー
-        </Button>
+        <CopyClipping text={text} disabled={busy} />
         <Button
           variant="destructive"
           disabled={busy}

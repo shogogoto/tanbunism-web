@@ -55,6 +55,21 @@ it("adds only referenced local candidates and does not mutate the selection", ()
   expect([...withRelatedSentences(graph, selected, [])]).toEqual(["b"]);
 });
 
+it("includes definitions used by newly added sentences and stops reference cycles", () => {
+  const g = graph.copy();
+  g.addDirectedEdge("c", "b", { etype: "resolved" });
+  g.addDirectedEdge("a", "c", { etype: "resolved" });
+  const candidates = memoCandidates(
+    g,
+    "root",
+    { a: "定義", b: "{用語}の説明", c: "関連文" },
+    {},
+  );
+  expect(withRelatedSentences(g, new Set(["c"]), candidates)).toEqual(
+    new Set(["a", "b", "c"]),
+  );
+});
+
 it("includes definition names, synonyms and aliases in candidate labels", () => {
   const candidates = memoCandidates(
     graph,
@@ -67,7 +82,7 @@ it("includes definition names, synonyms and aliases in candidate labels", () => 
   expect(candidates[0].name).toBe("記憶, memory, M");
 });
 
-it("adds direct semantic neighbours in both directions, resolving quoted definitions", () => {
+it("follows multiple semantic hops in both directions, resolving quotes and stopping cycles", () => {
   const g = toGraph({
     directed: true,
     multigraph: true,
@@ -123,7 +138,7 @@ it("adds direct semantic neighbours in both directions, resolving quoted definit
   const candidates = ids.map((id) => ({ id, text: id, name: "", depth: 0 }));
   const original = new Set(["center"]);
   const expanded = withRelatedSentences(g, original, candidates);
-  expect([...expanded]).toEqual(ids.slice(0, 9));
+  expect(expanded).toEqual(new Set([...ids.slice(0, 9), "distant"]));
   expect([...original]).toEqual(["center"]);
   expect(withRelatedSentences(g, expanded, candidates).has("distant")).toBe(
     true,

@@ -1,7 +1,7 @@
-import { Copy, FileOutput } from "lucide-react";
+import { FileOutput } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 import ClippingSaveButton from "~/features/clippings/ClippingSaveButton";
+import CopyClipping from "~/features/clippings/CopyClipping";
 import type { Clipping } from "~/features/clippings/api";
 import { useResourceDetail } from "~/features/resource/detail/Context";
 import { Button } from "~/shared/components/ui/button";
@@ -55,29 +55,21 @@ export function MemoExportPanel({
     resource_info.resource.name.replace(/^#+\s*/u, "").slice(0, 120),
   );
   const [query, setQuery] = useState("");
-  const [actionError, setActionError] = useState<string>();
+  const [includeTitle, setIncludeTitle] = useState(false);
+  const [includeHeadings, setIncludeHeadings] = useState(false);
+  const [relatedLimit, setRelatedLimit] = useState(false);
   const { result, error, busy } = useMemoReconstruction(
     rootId,
     selected,
     title,
+    includeTitle,
+    includeHeadings,
   );
   const filtered = candidates.filter((item) =>
     `${item.name} ${item.text}`
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
-  async function copy() {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.text);
-      setActionError(undefined);
-      toast.success("メモをコピーしました");
-    } catch {
-      setActionError(
-        "コピーできませんでした。プレビューの本文を選択してコピーしてください。",
-      );
-    }
-  }
   return (
     <>
       <DialogHeader>
@@ -126,14 +118,21 @@ export function MemoExportPanel({
               variant="outline"
               size="sm"
               disabled={!selected.size || selected.size >= MAX_SELECTED}
-              title="参照・前提・帰結・具体例・対比などで直接つながる単文を追加します"
-              onClick={() =>
-                setSelected(withRelatedSentences(graph, selected, candidates))
-              }
+              title="参照・前提・帰結・具体例・対比などを多段でたどって追加します"
+              onClick={() => {
+                const next = withRelatedSentences(graph, selected, candidates);
+                setRelatedLimit(next.size >= MAX_SELECTED);
+                setSelected(next);
+              }}
             >
               関連の追加
             </Button>
           </div>
+          {relatedLimit && selected.size >= MAX_SELECTED && (
+            <output className="block text-sm text-amber-700">
+              選択上限の100件に達しました。追加できていない関連が残っている可能性があります。
+            </output>
+          )}
           <div className="max-h-[35dvh] overflow-y-auto rounded-md border md:max-h-[55dvh]">
             {filtered.map((item) => (
               <label
@@ -187,6 +186,24 @@ export function MemoExportPanel({
             maxLength={120}
             onChange={(event) => setTitle(event.target.value)}
           />
+          <div className="flex flex-wrap gap-3 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeTitle}
+                onChange={(event) => setIncludeTitle(event.target.checked)}
+              />
+              タイトルを本文に含める
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeHeadings}
+                onChange={(event) => setIncludeHeadings(event.target.checked)}
+              />
+              小見出しを含める
+            </label>
+          </div>
           {busy && (
             <output className="block text-sm text-muted-foreground">
               再構成中…
@@ -228,11 +245,6 @@ export function MemoExportPanel({
           )}
         </section>
       </div>
-      {actionError && (
-        <p role="alert" className="text-sm text-destructive">
-          {actionError}
-        </p>
-      )}
       <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t pt-3">
         <ClippingSaveButton
           onSaved={onSaved}
@@ -247,14 +259,7 @@ export function MemoExportPanel({
               : undefined
           }
         />
-        <Button
-          variant="outline"
-          disabled={!result || busy}
-          onClick={() => void copy()}
-        >
-          <Copy className="size-4" />
-          コピー
-        </Button>
+        <CopyClipping text={result?.text} disabled={busy} />
       </div>
     </>
   );
