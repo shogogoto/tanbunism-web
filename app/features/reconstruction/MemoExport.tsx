@@ -288,8 +288,9 @@ export function MemoExportPanel({
               )}
               <Textarea
                 readOnly
+                wrap="off"
                 aria-label="再構成したメモ"
-                className="min-h-64 max-h-[45dvh] font-mono leading-relaxed"
+                className="min-h-64 max-h-[45dvh] max-w-full overflow-auto whitespace-pre font-mono leading-relaxed"
                 value={result.text}
               />
             </>

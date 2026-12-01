@@ -158,6 +158,14 @@ it("restores saved checkboxes, updates the same clipping and reopens the new sel
   vi.stubGlobal("fetch", fetcher);
   view("/clippings?clip=clip");
   expect((await screen.findByLabelText("本文")).tagName).toBe("PRE");
+  expect(screen.getByLabelText("本文")).toHaveClass(
+    "whitespace-pre",
+    "overflow-auto",
+  );
+  expect(screen.getByLabelText("本文")).not.toHaveClass(
+    "whitespace-pre-wrap",
+    "break-words",
+  );
   const actions = screen.getByRole("group", { name: "切り抜きの操作" });
   expect(
     within(actions)

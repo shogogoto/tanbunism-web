@@ -84,7 +84,7 @@ export default function ClippingEditor({
       </fieldset>
       <pre
         aria-label="本文"
-        className="max-h-[55dvh] min-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-md border p-3 font-mono text-sm leading-relaxed"
+        className="max-h-[55dvh] min-h-48 max-w-full overflow-auto whitespace-pre rounded-md border p-3 font-mono text-sm leading-relaxed"
       >
         {clipping.text}
       </pre>

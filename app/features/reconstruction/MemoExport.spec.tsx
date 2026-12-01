@@ -66,6 +66,14 @@ it("automatically reconstructs selections and related definitions, then copies w
   await user.click(screen.getByRole("button", { name: "定義を補う" }));
   expect(screen.getByRole("checkbox", { name: /保持する働き/ })).toBeChecked();
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
+  expect(screen.getByLabelText("再構成したメモ")).toHaveAttribute(
+    "wrap",
+    "off",
+  );
+  expect(screen.getByLabelText("再構成したメモ")).toHaveClass(
+    "whitespace-pre",
+    "overflow-auto",
+  );
   expect(JSON.parse(fetcher.mock.lastCall?.[1].body).selected_ids).toEqual([
     "a",
     "b",
