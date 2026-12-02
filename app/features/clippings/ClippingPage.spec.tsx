@@ -171,7 +171,7 @@ it("restores saved checkboxes, updates the same clipping and reopens the new sel
     within(actions)
       .getAllByRole("button")
       .map((button) => button.textContent?.trim()),
-  ).toEqual(["編集", "コピー", "削除"]);
+  ).toEqual(["編集", "コピー", "画像", "削除"]);
   expect(within(actions).queryByRole("checkbox")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("textbox", { name: "本文" }),

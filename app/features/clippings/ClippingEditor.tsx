@@ -14,6 +14,7 @@ import { Button } from "~/shared/components/ui/button";
 import { Dialog, DialogContent } from "~/shared/components/ui/dialog";
 import ClippingSource from "./ClippingSource";
 import CopyClipping from "./CopyClipping";
+import ImageClipping from "./ImageClipping";
 import { type Clipping, clippingRequest } from "./api";
 
 /** Saved snapshots are read-only; editing always goes through sentence selection. */
@@ -67,14 +68,22 @@ export default function ClippingEditor({
         className="flex min-w-0 items-center gap-2"
       >
         <Button
+          size="sm"
           disabled={busy}
           onClick={() => setEditing(true)}
           title="単文の選択を編集"
         >
           編集
         </Button>
-        <CopyClipping text={clipping.text} disabled={busy} />
+        <CopyClipping size="sm" text={clipping.text} disabled={busy} />
+        <ImageClipping
+          size="sm"
+          text={clipping.text}
+          title={clipping.title}
+          disabled={busy}
+        />
         <Button
+          size="sm"
           variant="destructive"
           disabled={busy}
           onClick={() => setConfirmDelete(true)}

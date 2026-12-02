@@ -2,6 +2,7 @@ import { FileOutput } from "lucide-react";
 import { useMemo, useReducer, useState } from "react";
 import ClippingSaveButton from "~/features/clippings/ClippingSaveButton";
 import CopyClipping from "~/features/clippings/CopyClipping";
+import ImageClipping from "~/features/clippings/ImageClipping";
 import type { Clipping } from "~/features/clippings/api";
 import { useResourceDetail } from "~/features/resource/detail/Context";
 import { Button } from "~/shared/components/ui/button";
@@ -321,6 +322,7 @@ export function MemoExportPanel({
           }
         />
         <CopyClipping text={result?.text} disabled={busy} />
+        <ImageClipping text={result?.text} title={title} disabled={busy} />
       </div>
     </>
   );

@@ -10,10 +10,12 @@ export function formatClippingCopy(text: string): string {
 export default function CopyClipping({
   text,
   disabled = false,
-}: { text?: string; disabled?: boolean }) {
+  size = "default",
+}: { text?: string; disabled?: boolean; size?: "default" | "sm" }) {
   return (
     <Button
       variant="outline"
+      size={size}
       title="区切り線付きで投稿用にコピー"
       disabled={disabled || !text}
       onClick={async () => {
