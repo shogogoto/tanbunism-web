@@ -3,6 +3,7 @@ import {
   BookOpen,
   Bookmark,
   CircleUserRound,
+  FilePenLine,
   Gamepad2,
   LayoutDashboard,
   LogIn,
@@ -45,6 +46,9 @@ export default function BottomNavigation() {
       )}
       {isAuthenticated && (
         <NavigationItem to="/clippings" label="切り抜き" icon={<Scissors />} />
+      )}
+      {isAuthenticated && (
+        <NavigationItem to="/articles" label="Article" icon={<FilePenLine />} />
       )}
       {isAuthenticated && (
         <NavigationItem to="/review" label="復習" icon={<BookOpen />} />

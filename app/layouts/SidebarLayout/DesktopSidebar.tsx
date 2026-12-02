@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleUserRound,
+  FilePenLine,
   FileUp,
   Gamepad2,
   LayoutDashboard,
@@ -38,6 +39,7 @@ export default function DesktopSidebar({ collapsed, onToggle }: Props) {
         { to: "/game", label: "ゲーム", icon: Gamepad2 },
         { to: "/bookmarks", label: "ブックマーク", icon: Bookmark },
         { to: "/clippings", label: "切り抜き", icon: Scissors },
+        { to: "/articles", label: "Article", icon: FilePenLine },
         {
           to: "/dashboard",
           label: "ダッシュボード",

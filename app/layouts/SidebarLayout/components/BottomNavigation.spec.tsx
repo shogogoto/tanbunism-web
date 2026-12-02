@@ -39,6 +39,10 @@ it("ログイン中は個人用画面を含む主要導線を表示する", () =
     "href",
     "/search",
   );
+  expect(screen.getByRole("link", { name: "Article" })).toHaveAttribute(
+    "href",
+    "/articles",
+  );
   expect(screen.getByRole("link", { name: "復習" })).toHaveAttribute(
     "href",
     "/review",
@@ -85,6 +89,9 @@ it("未ログインではダッシュボードを表示しない", () => {
   ).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "検索" })).toBeVisible();
   expect(screen.queryByRole("link", { name: "復習" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "Article" }),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("status", { name: "冒険可能" }),
   ).not.toBeInTheDocument();
