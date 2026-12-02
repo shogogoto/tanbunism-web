@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "~/shared/components/ui/dialog";
 import { Input } from "~/shared/components/ui/input";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import {
   type ArticleSource,
   type ArticleSourceRef,
@@ -149,9 +150,7 @@ function SourcePicker({
       subtitle: "ブックマーク",
       available: item.available,
     })),
-  ].filter((row) =>
-    `${row.title} ${row.subtitle}`.toLowerCase().includes(query.toLowerCase()),
-  );
+  ].filter((row) => matchesSearchText(`${row.title} ${row.subtitle}`, query));
   const rows = matches.slice(0, 100);
   async function select(ref: ArticleSourceRef) {
     if (lock.current) return;

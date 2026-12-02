@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { Button } from "~/shared/components/ui/button";
 import { Input } from "~/shared/components/ui/input";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import ArticleEditor from "./ArticleEditor";
 import { type Article, type ArticleSummary, articleRequest } from "./api";
 
@@ -33,7 +34,7 @@ function AccountArticles({ userId }: { userId: string }) {
     },
   );
   const visible = (list.data ?? []).filter((item) =>
-    item.title.toLowerCase().includes(query.toLowerCase()),
+    matchesSearchText(item.title, query),
   );
   function close() {
     setCreating(false);

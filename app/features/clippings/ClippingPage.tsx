@@ -6,6 +6,7 @@ import { useAuth } from "~/features/auth/AuthProvider";
 import { Button } from "~/shared/components/ui/button";
 import { Dialog, DialogContent } from "~/shared/components/ui/dialog";
 import { Input } from "~/shared/components/ui/input";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import ClippingEditor from "./ClippingEditor";
 import NewClipping from "./NewClipping";
 import { type Clipping, type ClippingSummary, clippingRequest } from "./api";
@@ -36,9 +37,7 @@ export default function ClippingPage() {
     },
   );
   const visible = (list ?? []).filter((item) =>
-    `${item.title} ${item.resource_name}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+    matchesSearchText(`${item.title} ${item.resource_name}`, query),
   );
   return (
     <div

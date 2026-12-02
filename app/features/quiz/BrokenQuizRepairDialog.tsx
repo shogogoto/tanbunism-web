@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "~/shared/components/ui/dialog";
 import { Input } from "~/shared/components/ui/input";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import {
   type BrokenQuizReference,
   type ResourceSentenceCandidate,
@@ -42,7 +43,7 @@ export default function BrokenQuizRepairDialog({
     const normalized = query.trim().toLocaleLowerCase();
     if (!normalized) return candidates;
     return candidates.filter((candidate) =>
-      candidate.sentence.toLocaleLowerCase().includes(normalized),
+      matchesSearchText(candidate.sentence, normalized),
     );
   }, [candidates, query]);
 

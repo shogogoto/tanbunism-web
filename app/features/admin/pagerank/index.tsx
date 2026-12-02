@@ -4,6 +4,7 @@ import { adminFeedback } from "~/features/admin/AdminFeedback";
 import { Button } from "~/shared/components/ui/button";
 import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import {
   type PageRankJob,
   type PageRankResource,
@@ -53,9 +54,7 @@ export default function PageRankManager() {
     if (settings.data) setDraft(settings.data);
   }, [settings.data]);
   const visible =
-    resources.data?.filter((r) =>
-      r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-    ) ?? [];
+    resources.data?.filter((r) => matchesSearchText(r.title, query)) ?? [];
 
   async function enqueue() {
     setBusy(true);

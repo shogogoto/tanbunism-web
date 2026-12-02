@@ -38,6 +38,7 @@ import type { UserReadPublic } from "~/shared/generated/fastAPI.schemas";
 import { useGetLearningProgressUserUserIdLearningProgressGet } from "~/shared/generated/gamification/gamification";
 import { useClock } from "~/shared/hooks/useClock";
 import { tanbunDetailCache } from "~/shared/lib/indexed";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import AchievementsPanel from "./AchievementsPanel";
 import BattleDialog from "./BattleDialog";
 import BossPanel from "./BossPanel";
@@ -1117,9 +1118,7 @@ export function GamePlay({
                   <div className="grid gap-2 sm:grid-cols-2">
                     {resources
                       .filter((resource) =>
-                        (resource.resource_name ?? "")
-                          .toLowerCase()
-                          .includes(query.toLowerCase()),
+                        matchesSearchText(resource.resource_name ?? "", query),
                       )
                       .map((resource) => (
                         <button

@@ -22,6 +22,7 @@ import type {
   MResource,
   NameSpace,
 } from "~/shared/generated/fastAPI.schemas";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import EntryDeleteButton from "./DeleteButton";
 import type { ExplorerTreeDataItem } from "./types";
 
@@ -137,7 +138,7 @@ export function filterTreeItems(
     const searchable = [item.name, ...(item.authors ?? [])]
       .join(" ")
       .toLocaleLowerCase();
-    if (searchable.includes(normalized)) return [item];
+    if (matchesSearchText(searchable, normalized)) return [item];
     if (item.isResource) return [];
 
     const children = filterTreeItems(item.children ?? [], normalized);

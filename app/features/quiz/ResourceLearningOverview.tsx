@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/shared/components/ui/popover";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import QuizPrompt from "./QuizPrompt";
 import {
   type ManagedQuiz,
@@ -253,7 +254,7 @@ export default function ResourceLearningOverview({
   const normalizedQuery = resourceQuery.trim().toLocaleLowerCase();
   const visibleItems = normalizedQuery
     ? items.filter(({ resource }) =>
-        resource.name.toLocaleLowerCase().includes(normalizedQuery),
+        matchesSearchText(resource.name, normalizedQuery),
       )
     : items;
 

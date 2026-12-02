@@ -12,6 +12,7 @@ import { Button } from "~/shared/components/ui/button";
 import { Dialog, DialogContent } from "~/shared/components/ui/dialog";
 import { Input } from "~/shared/components/ui/input";
 import { NativeSelect } from "~/shared/components/ui/native-select";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import BookmarkEditor from "./BookmarkEditor";
 import { useBookmarks } from "./BookmarkProvider";
 import BookmarkedQuiz from "./BookmarkedQuiz";
@@ -39,9 +40,7 @@ export default function BookmarkPage() {
           ? item.folder_id === null
           : item.folder_id === selected)) &&
       (kind === "all" || item.kind === kind) &&
-      `${item.title}\n${item.note}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      matchesSearchText(`${item.title}\n${item.note}`, query),
   );
   function selectFolder(value: string) {
     setParams((current) => {

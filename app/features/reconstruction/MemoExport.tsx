@@ -17,6 +17,7 @@ import {
 import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import {
   MAX_SELECTED,
   memoCandidates,
@@ -92,9 +93,7 @@ export function MemoExportPanel({
     includeHeadings,
   );
   const filtered = candidates.filter((item) =>
-    `${item.name} ${item.text}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
+    matchesSearchText(`${item.name} ${item.text}`, query),
   );
   return (
     <>

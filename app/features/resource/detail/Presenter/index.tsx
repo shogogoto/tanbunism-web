@@ -46,7 +46,7 @@ export default function Presenter({ id, prefix }: Props) {
   if (level > 0) {
     const Tag = `h${level}` as keyof JSX.IntrinsicElements;
     const headingText = adj.kn.sentence.replace(HEADING_PREFIX, "");
-    return <Tag>{headingText}</Tag>;
+    return <Tag id={id}>{headingText}</Tag>;
   }
 
   if (!isVisible || metadataSentenceIds?.has(id)) {

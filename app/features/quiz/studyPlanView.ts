@@ -1,5 +1,6 @@
 import type { GameSave } from "~/features/game/domain";
 import { PLACES_PER_REGION } from "~/features/game/exploration";
+import { matchesSearchText } from "~/shared/lib/searchText";
 import type { QuizType, StudyPlan } from "./api";
 
 export const normalizeResourceId = (id: string) =>
@@ -46,9 +47,10 @@ export function filterStudyPlans(
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return plans;
   return plans.filter((plan) =>
-    `${plan.name} ${plan.resource_ids.map((id) => names.get(normalizeResourceId(id)) ?? "不明なResource").join(" ")}`
-      .toLocaleLowerCase()
-      .includes(normalized),
+    matchesSearchText(
+      `${plan.name} ${plan.resource_ids.map((id) => names.get(normalizeResourceId(id)) ?? "不明なResource").join(" ")}`,
+      normalized,
+    ),
   );
 }
 

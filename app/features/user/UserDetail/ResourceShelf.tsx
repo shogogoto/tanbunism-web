@@ -18,6 +18,7 @@ import { Input } from "~/shared/components/ui/input";
 import { Progress } from "~/shared/components/ui/progress";
 import type { MResource, NameSpace } from "~/shared/generated/fastAPI.schemas";
 import { formatRelativeDate } from "~/shared/lib/formatRelativeDate";
+import { matchesSearchText } from "~/shared/lib/searchText";
 
 const uidKey = (id: string) => id.replaceAll("-", "").toLowerCase();
 type ShelfSort = "recent" | "updated" | "xp" | "power" | "level";
@@ -82,10 +83,10 @@ export default function ResourceShelf({
         growth: progress.get(uidKey(resource.uid)),
       }))
       .filter(({ resource }) =>
-        [resource.name, ...(resource.authors ?? [])]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase()),
+        matchesSearchText(
+          [resource.name, ...(resource.authors ?? [])].join(" "),
+          query,
+        ),
       )
       .sort((a, b) => {
         const value = (book: typeof a) =>

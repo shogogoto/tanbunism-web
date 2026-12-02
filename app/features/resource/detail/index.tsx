@@ -19,6 +19,7 @@ import { ResourceDetailProvider } from "./Context";
 import Presenter from "./Presenter";
 import ResourceMeta from "./ResourceMeta";
 import ResourceStats from "./ResourceStats";
+import ResourceTextSearch from "./TextSearch";
 import { TraceMemoryProvider } from "./TraceMemory/Context";
 
 type Props = {
@@ -136,6 +137,7 @@ export default function ResourceDetail({ id }: Props) {
             </div>
             <ResourceMeta info={resource_info} />
             <ResourceStats stats={resource_stats} resourceId={resource.uid} />
+            <ResourceTextSearch key={id} />
             <Separator className="my-4" />
             {inspectId && (
               <section className="mb-4 rounded-md border border-yellow-500/50 bg-yellow-500/10 p-3">
