@@ -4,6 +4,7 @@ import ClippingSaveButton from "~/features/clippings/ClippingSaveButton";
 import CopyClipping from "~/features/clippings/CopyClipping";
 import ImageClipping from "~/features/clippings/ImageClipping";
 import type { Clipping } from "~/features/clippings/api";
+import { defaultClippingTitle } from "~/features/clippings/title";
 import { useResourceDetail } from "~/features/resource/detail/Context";
 import { Button } from "~/shared/components/ui/button";
 import {
@@ -46,7 +47,7 @@ export function MemoExportPanel({
   onSaved,
   initial,
 }: { onSaved?: (saved: Clipping) => void; initial?: Clipping } = {}) {
-  const { graph, uids, terms, rootId, resource_info, metadataSentenceIds } =
+  const { graph, uids, terms, rootId, metadataSentenceIds } =
     useResourceDetail();
   const candidates = useMemo(
     () => memoCandidates(graph, rootId, uids, terms, metadataSentenceIds),
@@ -70,8 +71,7 @@ export function MemoExportPanel({
   const setSelected = (next: ReadonlySet<string>) =>
     dispatch({ type: "manual", selected: next });
   const [title, setTitle] = useState(
-    initial?.title ??
-      resource_info.resource.name.replace(/^#+\s*/u, "").slice(0, 120),
+    () => initial?.title ?? defaultClippingTitle(),
   );
   const [query, setQuery] = useState("");
   const [includeTitle, setIncludeTitle] = useState(

@@ -115,6 +115,11 @@ it("creates a saved clipping without visiting resource detail, then reads it aft
   const first = view();
   await user.click(screen.getByRole("button", { name: "新しい切り抜き" }));
   await user.click(await screen.findByRole("button", { name: /零の発見/ }));
+  const defaultTitle = (await screen.findByLabelText(
+    "タイトル",
+  )) as HTMLInputElement;
+  expect(defaultTitle.value).toMatch(/^new-\d{4}-\d{2}-\d{2}$/u);
+  const title = defaultTitle.value;
   await user.click(await screen.findByRole("button", { name: "表示中を選択" }));
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(
     saved.text,
@@ -124,7 +129,7 @@ it("creates a saved clipping without visiting resource detail, then reads it aft
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
   expect((await screen.findByLabelText("本文")).textContent).toBe(saved.text);
-  expect(stored?.title).toBe("零の発見");
+  expect(stored?.title).toBe(title);
   const uid = stored?.uid;
   first.unmount();
   vi.mocked(getResourceDetailResourceResourceIdGet).mockClear();
@@ -178,6 +183,7 @@ it("restores saved checkboxes, updates the same clipping and reopens the new sel
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "編集" }));
   const selected = await screen.findByRole("checkbox", { name: /筆算:/ });
+  expect(screen.getByLabelText("タイトル")).toHaveValue(saved.title);
   expect(selected).toBeChecked();
   expect(
     screen.getByRole("checkbox", { name: "タイトルを本文に含める" }),

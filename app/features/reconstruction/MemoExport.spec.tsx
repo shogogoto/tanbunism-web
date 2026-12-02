@@ -4,6 +4,9 @@ import { toGraph } from "~/shared/lib/network";
 import MemoExport from "./MemoExport";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("~/features/clippings/title", () => ({
+  defaultClippingTitle: () => "new-2026-12-02",
+}));
 vi.mock("~/features/auth/AuthProvider", () => ({
   useAuth: () => ({ isAuthenticated: true, user: { uid: "reader" } }),
 }));
@@ -55,6 +58,7 @@ it("automatically reconstructs selections and related definitions, then copies w
     .mockResolvedValue();
   render(<MemoExport />);
   await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
+  expect(screen.getByLabelText("タイトル")).toHaveValue("new-2026-12-02");
   expect(
     screen.queryByRole("button", { name: "再構成" }),
   ).not.toBeInTheDocument();
@@ -212,7 +216,7 @@ it("omits the title by default, toggles headings automatically and frames only c
     const body = JSON.parse(init.body);
     return json({
       ...memo,
-      text: `${body.include_title ? "# 元のメモ\n" : ""}${body.include_headings ? "## 小見出し\n" : ""}記憶: 保持する働き\n`,
+      text: `${body.include_title ? `# ${body.title}\n` : ""}${body.include_headings ? "## 小見出し\n" : ""}記憶: 保持する働き\n`,
     });
   });
   vi.stubGlobal("fetch", fetcher);
@@ -221,6 +225,8 @@ it("omits the title by default, toggles headings automatically and frames only c
     .mockResolvedValue();
   render(<MemoExport />);
   await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
+  await user.clear(screen.getByLabelText("タイトル"));
+  await user.type(screen.getByLabelText("タイトル"), "投稿タイトル");
   await user.click(
     screen.getByRole("checkbox", { name: /記憶: 保持する働き/ }),
   );
@@ -232,18 +238,18 @@ it("omits the title by default, toggles headings automatically and frames only c
   );
   await waitFor(() =>
     expect(screen.getByLabelText("再構成したメモ")).toHaveValue(
-      "# 元のメモ\n記憶: 保持する働き\n",
+      "# 投稿タイトル\n記憶: 保持する働き\n",
     ),
   );
   await user.click(screen.getByRole("checkbox", { name: "小見出しを含める" }));
   await waitFor(() =>
     expect(screen.getByLabelText("再構成したメモ")).toHaveValue(
-      "# 元のメモ\n## 小見出し\n記憶: 保持する働き\n",
+      "# 投稿タイトル\n## 小見出し\n記憶: 保持する働き\n",
     ),
   );
   await user.click(screen.getByRole("button", { name: "コピー" }));
   expect(clipboard).toHaveBeenCalledWith(
-    "--------\n# 元のメモ\n## 小見出し\n記憶: 保持する働き\n--------",
+    "--------\n# 投稿タイトル\n## 小見出し\n記憶: 保持する働き\n--------",
   );
   expect(screen.getByLabelText("再構成したメモ")).not.toHaveValue(
     expect.stringContaining("--------"),
