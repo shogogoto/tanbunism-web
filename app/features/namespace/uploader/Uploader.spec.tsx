@@ -5,9 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOTIFICATIONS_CHANGED_EVENT } from "~/features/notifications/events";
 import Uploader, { notifyImportComplete } from "./Uploader";
 
-const { postText } = vi.hoisted(() => ({
+const { postText, matchFiles } = vi.hoisted(() => ({
   postText: vi.fn(),
+  matchFiles: vi.fn(),
 }));
+
+vi.mock("./importMatch", () => ({ matchImportFiles: matchFiles }));
 
 vi.mock("./uploadApi", () => ({
   saveResourceText: postText,
@@ -57,6 +60,92 @@ vi.mock("./UploadUnit", async (importOriginal) => {
 });
 
 describe("Uploader", () => {
+  it("照合済みの変更なしを送信せず、表示フィルタとは独立させる", async () => {
+    matchFiles.mockResolvedValue({
+      0: {
+        index: 0,
+        status: "unchanged",
+        resource_id: "11111111-1111-4111-8111-111111111111",
+      },
+      1: { index: 1, status: "new", resource_id: null },
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Uploader />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: "2ファイルを選択" }));
+    const button = await screen.findByRole("button", {
+      name: "1件を解析して取り込む",
+    });
+    expect(screen.getByText("notes/humanities/memo.tb")).not.toBeVisible();
+    await user.click(
+      screen.getByRole("checkbox", { name: "変更なしを非表示" }),
+    );
+    expect(screen.getByText("notes/humanities/memo.tb")).toBeVisible();
+    expect(screen.getByRole("link", { name: "変更なし" })).toBeVisible();
+    await user.click(button);
+    await waitFor(() => expect(postText).toHaveBeenCalledOnce());
+    expect(postText.mock.calls[0][0].path).toEqual([
+      "humanities",
+      "invalid.tb",
+    ]);
+  });
+
+  it("照合失敗時は全件を通常importし、強制再解析は照合しない", async () => {
+    matchFiles.mockRejectedValue(new Error("offline"));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Uploader />
+      </MemoryRouter>,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "テスト用フォルダを選択" }),
+    );
+    await screen.findByText(
+      "事前照合できなかったため、通常の取り込みで確認します。",
+    );
+    await user.click(screen.getByRole("checkbox", { name: /強制再解析/ }));
+    await user.click(
+      screen.getByRole("button", { name: "1件を解析して取り込む" }),
+    );
+    await waitFor(() => expect(postText).toHaveBeenCalledOnce());
+    expect(postText.mock.calls[0][0].force).toBe(true);
+    expect(matchFiles).toHaveBeenCalledOnce();
+  });
+
+  it("古いフォルダの遅れた照合結果を新しい選択に適用しない", async () => {
+    let finish!: (value: unknown) => void;
+    matchFiles.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Uploader />
+      </MemoryRouter>,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "テスト用フォルダを選択" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "変更を照合中…" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "2ファイルを選択" }));
+    await screen.findByRole("button", { name: "2件を解析して取り込む" });
+    finish({ 0: { index: 0, status: "unchanged", resource_id: "id" } });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "2件を解析して取り込む" }),
+      ).toBeEnabled(),
+    );
+  });
+
   it("import完了時に通知バッジの更新を要求する", async () => {
     const refresh = vi.fn();
     window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
@@ -70,6 +159,8 @@ describe("Uploader", () => {
   beforeEach(() => {
     localStorage.clear();
     postText.mockReset();
+    matchFiles.mockReset();
+    matchFiles.mockResolvedValue({});
     postText.mockResolvedValue({
       status: 200,
       data: { resource_id: "resource-id", changed: true },

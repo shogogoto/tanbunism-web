@@ -16,6 +16,7 @@ import type {
 } from "~/shared/generated/fastAPI.schemas";
 import { cn } from "~/shared/lib/utils";
 import type { UploadResult } from "./history";
+import type { ImportMatch } from "./importMatch";
 
 export type PreviewState =
   | { status: "checking"; resolutions: IdentityResolutionBody[] }
@@ -42,6 +43,7 @@ type Props = {
   path: string;
   state?: PreviewState;
   result?: UploadResult;
+  match?: ImportMatch;
   onOpenConflict?: () => void;
 };
 
@@ -49,6 +51,7 @@ export function ImportPreviewRow({
   path,
   state,
   result,
+  match,
   onOpenConflict,
 }: Props) {
   return (
@@ -60,6 +63,7 @@ export function ImportPreviewRow({
         <PreviewStatus
           state={state}
           result={result}
+          match={match}
           onOpenConflict={onOpenConflict}
         />
       </div>
@@ -99,10 +103,12 @@ export function ImportPreviewRow({
 function PreviewStatus({
   state,
   result,
+  match,
   onOpenConflict,
 }: {
   state?: PreviewState;
   result?: UploadResult;
+  match?: ImportMatch;
   onOpenConflict?: () => void;
 }) {
   if (result?.ok) {
@@ -120,7 +126,21 @@ function PreviewStatus({
       </Badge>
     );
   }
-  if (!state) return <Badge variant="outline">未確認</Badge>;
+  if (!state) {
+    if (match?.status === "unchanged" || match?.status === "changed") {
+      return (
+        <ResourceStatusLink resourceId={match.resource_id ?? undefined}>
+          {match.status === "unchanged" ? <Check /> : <RefreshCw />}
+          {match.status === "unchanged" ? "変更なし" : "変更あり"}
+        </ResourceStatusLink>
+      );
+    }
+    return (
+      <Badge variant="outline">
+        {match?.status === "new" ? "新規" : "未確認"}
+      </Badge>
+    );
+  }
   if (state.status === "checking")
     return (
       <Badge variant="outline">

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AuthContext } from "~/features/auth/AuthProvider";
 import { notifyNotificationsChanged } from "~/features/notifications/events";
 import { Button } from "~/shared/components/ui/button";
 import { Progress } from "~/shared/components/ui/progress";
@@ -20,6 +21,7 @@ import {
   saveUploadResult,
 } from "./history";
 import { saveResourceText } from "./uploadApi";
+import { useImportMatch } from "./useImportMatch";
 import { fileWithoutTopDirectory } from "./utils";
 
 type Props = {
@@ -73,6 +75,9 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [force, setForce] = useState(false);
+  const [hideUnchanged, setHideUnchanged] = useState(true);
+  const auth = useContext(AuthContext);
+  const matching = useImportMatch(files, force, auth?.user?.uid);
   const [successCount, setSuccessCount] = useState(0);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [results, setResults] = useState<Record<number, UploadResult>>({});
@@ -124,9 +129,22 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
     () =>
       files
         ?.map((_, index) => index)
+        .filter((index) => matching.matches[index]?.status !== "unchanged")
         .filter((index) => !results[index] || results[index].retryable) ?? [],
-    [files, results],
+    [files, results, matching.matches],
   );
+
+  const selectFiles = useCallback((selectedFiles: File[] | null) => {
+    setFiles(selectedFiles);
+    setError(null);
+    setProgress(0);
+    setUploadingIndex(null);
+    setProcessing(null);
+    setPreviews({});
+    setConflictOpenIndex(null);
+    setResults({});
+    setSuccessCount(0);
+  }, []);
 
   async function resolveImportConflict(
     index: number,
@@ -248,7 +266,7 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
   }
 
   async function handleSubmit() {
-    if (!files || sendableIndices.length === 0) return;
+    if (!files || matching.checking || sendableIndices.length === 0) return;
     await runImports(sendableIndices);
   }
 
@@ -262,6 +280,9 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
   }
 
   const isUploading = uploadingIndex !== null;
+  const unchangedCount = Object.values(matching.matches).filter(
+    (match) => match.status === "unchanged",
+  ).length;
   const sendableCount = sendableIndices.length;
   const conflictCount = sendableIndices.filter(
     (index) => previews[index]?.status === "conflict",
@@ -292,14 +313,22 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
             解析に成功したファイルは、そのまま取り込みます。競合だけ確認が必要です。
           </p>
         </div>
-        <details className="group rounded-md border px-4 py-3 text-sm">
-          <summary className="cursor-pointer select-none font-medium">
-            対象: {exts.join(" / ")}
-          </summary>
-          <div className="pt-3">
-            <AcceptExtensions exts={exts} setExts={setExts} compact />
-          </div>
-        </details>
+        <fieldset
+          disabled={
+            isUploading ||
+            (activeConflict?.status === "conflict" &&
+              activeConflict.isResolving)
+          }
+        >
+          <details className="group rounded-md border px-4 py-3 text-sm">
+            <summary className="cursor-pointer select-none font-medium">
+              対象: {exts.join(" / ")}
+            </summary>
+            <div className="pt-3">
+              <AcceptExtensions exts={exts} setExts={setExts} compact />
+            </div>
+          </details>
+        </fieldset>
         <label className="flex items-start gap-2 text-sm">
           <input
             type="checkbox"
@@ -326,36 +355,55 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
             </span>
           </span>
         </label>
-        <CustomFileUploader
-          autoOpen={autoOpenPicker}
-          acceptExt={exts}
-          recentPaths={recentPaths}
-          setFiles={(selectedFiles) => {
-            setFiles(selectedFiles);
-            setError(null);
-            setProgress(0);
-            setUploadingIndex(null);
-            setProcessing(null);
-            setPreviews({});
-            setConflictOpenIndex(null);
-            // DBの状態を正とし、ブラウザの過去履歴だけで送信を省略しない。
-            setResults({});
-            setSuccessCount(0);
-          }}
-        />
+        <fieldset
+          disabled={
+            isUploading ||
+            (activeConflict?.status === "conflict" &&
+              activeConflict.isResolving)
+          }
+        >
+          <CustomFileUploader
+            autoOpen={autoOpenPicker}
+            acceptExt={exts}
+            recentPaths={recentPaths}
+            setFiles={selectFiles}
+          />
+        </fieldset>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={hideUnchanged}
+            onChange={(event) => setHideUnchanged(event.target.checked)}
+          />
+          変更なしを非表示
+        </label>
+        {matching.error && (
+          <p className="text-sm text-muted-foreground">
+            事前照合できなかったため、通常の取り込みで確認します。
+          </p>
+        )}
+        {!matching.checking && files && (
+          <p className="text-sm text-muted-foreground">
+            変更なし {unchangedCount}件 · 取り込み対象 {sendableCount}件
+          </p>
+        )}
         <div className="space-y-2">
           <Button
             data-page-enter-action
             onClick={handlePrimaryAction}
-            disabled={isUploading || !files || sendableCount === 0}
+            disabled={
+              isUploading || matching.checking || !files || sendableCount === 0
+            }
           >
-            {isUploading
-              ? "取り込み中…"
-              : sendableCount > 0
-                ? conflictCount > 0
-                  ? `${conflictCount}件の競合を確認してください`
-                  : `${sendableCount}件を解析して取り込む`
-                : "送信対象はありません"}
+            {matching.checking
+              ? "変更を照合中…"
+              : isUploading
+                ? "取り込み中…"
+                : sendableCount > 0
+                  ? conflictCount > 0
+                    ? `${conflictCount}件の競合を確認してください`
+                    : `${sendableCount}件を解析して取り込む`
+                  : "送信対象はありません"}
           </Button>
           {isUploading && processing && uploadingIndex !== null && (
             <output
@@ -379,7 +427,7 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
           )}
           {files && !isUploading && successCount > 0 && (
             <p className="text-sm">
-              取り込み済み {successCount} / {files.length}
+              取り込み済み {successCount} / {files.length - unchangedCount}
             </p>
           )}
         </div>
@@ -391,11 +439,20 @@ export default function Uploader({ refresh, autoOpenPicker = false }: Props) {
             className="divide-y rounded-md border text-sm"
           >
             {files.map((file, index) => (
-              <li key={`${file.name}-${index}`}>
+              <li
+                key={`${file.name}-${index}`}
+                hidden={
+                  hideUnchanged &&
+                  (results[index]?.ok
+                    ? results[index].skipped
+                    : matching.matches[index]?.status === "unchanged")
+                }
+              >
                 <ImportPreviewRow
                   path={paths[index] ?? file.name}
                   state={previews[index]}
                   result={results[index]}
+                  match={matching.matches[index]}
                   onOpenConflict={() => setConflictOpenIndex(index)}
                 />
               </li>

@@ -1,5 +1,6 @@
 import { fileWithoutTopDirectory } from ".";
 const cases = [
+  ["通常ファイル", "", "memo.tb", "memo.tb"],
   [
     "トップディレクトリあり",
     "toplevel/foo/bar.txt", // webkitRelativePath

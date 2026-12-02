@@ -1,5 +1,5 @@
 export function fileWithoutTopDirectory(file: File): File {
-  const originalPath = file.webkitRelativePath;
+  const originalPath = file.webkitRelativePath || file.name;
   const firstSeparatorIndex = originalPath.indexOf("/");
   let newName: string;
   if (firstSeparatorIndex === -1) {
