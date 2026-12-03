@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import useSWR from "swr";
 import { useAuth } from "~/features/auth/AuthProvider";
+import { memoExportDialogClassName } from "~/features/reconstruction/layout";
 import { Button } from "~/shared/components/ui/button";
 import { Dialog, DialogContent } from "~/shared/components/ui/dialog";
 import { Input } from "~/shared/components/ui/input";
@@ -41,7 +42,7 @@ export default function ClippingPage() {
   );
   return (
     <div
-      className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6"
+      className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6"
       key={user?.uid}
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -118,7 +119,7 @@ export default function ClippingPage() {
         </div>
       </div>
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-6xl">
+        <DialogContent className={memoExportDialogClassName}>
           {creating && (
             <NewClipping
               onSaved={(saved) => {

@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { MemoExportPanel } from "~/features/reconstruction/MemoExport";
+import { memoExportDialogClassName } from "~/features/reconstruction/layout";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -59,8 +61,14 @@ export default function ClippingEditor({
       className="min-w-0 space-y-3 rounded-lg border p-4"
     >
       <p className="text-sm text-muted-foreground">
-        出典: {clipping.resource_name} ·{" "}
-        {new Date(clipping.updated).toLocaleDateString("ja-JP")}
+        出典:{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          to={`/resource/${clipping.resource_id}`}
+        >
+          {clipping.resource_name}
+        </Link>{" "}
+        · {new Date(clipping.updated).toLocaleDateString("ja-JP")}
       </p>
       <h2 className="min-w-0 break-words font-semibold">{clipping.title}</h2>
       <fieldset
@@ -110,7 +118,7 @@ export default function ClippingEditor({
         </p>
       )}
       <Dialog open={editing} onOpenChange={setEditing}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-6xl">
+        <DialogContent className={memoExportDialogClassName}>
           {editing && (
             <ClippingSource resourceId={clipping.resource_id}>
               <MemoExportPanel

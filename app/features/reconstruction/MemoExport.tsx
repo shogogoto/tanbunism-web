@@ -18,6 +18,7 @@ import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
 import { matchesSearchText } from "~/shared/lib/searchText";
+import { memoExportDialogClassName } from "./layout";
 import {
   MAX_SELECTED,
   memoCandidates,
@@ -36,7 +37,7 @@ export default function MemoExport() {
         メモを書き出す
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-6xl">
+        <DialogContent className={memoExportDialogClassName}>
           {open && <MemoExportPanel />}
         </DialogContent>
       </Dialog>
@@ -111,7 +112,7 @@ export function MemoExportPanel({
           件見つかりません。元のリソースが変更されています。選択を確認してから保存してください。
         </p>
       )}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto md:grid md:grid-cols-2 md:items-start">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <section className="shrink-0 space-y-3" aria-label="単文の選択">
           <Input
             aria-label="単文を検索"
