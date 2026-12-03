@@ -1,26 +1,21 @@
 import { useId } from "react";
 import { cn } from "~/shared/lib/utils";
+import type { MemoEditorRow } from "./editorRows";
 import { MAX_SELECTED } from "./selection";
-import type { ReconstructedMemo } from "./useMemoReconstruction";
-
-const uidKey = (uid: string) => uid.replaceAll("-", "").toLowerCase();
 
 /** The server owns ordering, indentation and relation notation; this only selects. */
 export default function MemoPreview({
-  memo,
+  rows,
   selected,
-  availableIds,
   onToggle,
   busy,
 }: {
-  memo: ReconstructedMemo;
+  rows: MemoEditorRow[];
   selected: ReadonlySet<string>;
-  availableIds: ReadonlySet<string>;
   onToggle: (id: string) => void;
   busy: boolean;
 }) {
   const base = useId();
-  const sourceIds = new Map([...availableIds].map((id) => [uidKey(id), id]));
   return (
     <div
       aria-label="完成プレビュー"
@@ -28,10 +23,8 @@ export default function MemoPreview({
       className="max-h-[55dvh] overflow-auto rounded-md border p-3"
     >
       <div className="min-w-max space-y-0.5 font-mono text-sm leading-relaxed">
-        {memo.lines.map((line, index) => {
-          const source = line.source_id
-            ? sourceIds.get(uidKey(line.source_id))
-            : undefined;
+        {rows.map((line, index) => {
+          const source = line.source_id;
           const id = `${base}-${index}`;
           const included = !!source && selected.has(source);
           return (
@@ -39,16 +32,14 @@ export default function MemoPreview({
               key={`${line.source_id}-${index}`}
               className={cn(
                 "flex items-start gap-2 rounded px-1 hover:bg-muted",
-                line.source_id &&
-                  !included &&
-                  "text-muted-foreground line-through",
+                line.source_id && !included && "text-muted-foreground",
               )}
             >
               {line.source_id ? (
                 <input
                   id={`${id}-check`}
                   type="checkbox"
-                  aria-label={`出力行 ${index + 1} を含める`}
+                  aria-label={line.label}
                   aria-describedby={id}
                   className="sticky left-0 mt-1 shrink-0"
                   checked={included}
@@ -74,6 +65,9 @@ export default function MemoPreview({
             </div>
           );
         })}
+        {!rows.length && (
+          <p className="text-muted-foreground">一致する単文がありません。</p>
+        )}
       </div>
     </div>
   );

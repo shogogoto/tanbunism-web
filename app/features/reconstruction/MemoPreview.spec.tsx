@@ -1,9 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MemoPreview from "./MemoPreview";
+import { memoEditorRows } from "./editorRows";
 import type { ReconstructedMemo } from "./useMemoReconstruction";
 
 const id = "11111111111141118111111111111111";
+const candidates = [{ id, text: "本文", name: "", depth: 0 }];
 const memo: ReconstructedMemo = {
   text: "# 書籍\n  本文\n    <- `本文`\n",
   valid: true,
@@ -23,23 +25,21 @@ it("keeps exact output notation and binds repeated lines to one original ID", as
   const toggle = vi.fn();
   const { rerender } = render(
     <MemoPreview
-      memo={memo}
-      availableIds={new Set([id])}
+      rows={memoEditorRows(candidates, memo)}
       selected={new Set([id])}
       onToggle={toggle}
       busy={false}
     />,
   );
   expect(screen.getAllByRole("checkbox")).toHaveLength(2);
-  const first = screen.getByRole("checkbox", { name: "出力行 2 を含める" });
+  const first = screen.getAllByRole("checkbox", { name: "本文" })[0];
   expect(first).toBeChecked();
   expect(first).toHaveAccessibleDescription("本文");
   await user.click(first);
   expect(toggle).toHaveBeenCalledWith(id);
   rerender(
     <MemoPreview
-      memo={memo}
-      availableIds={new Set([id])}
+      rows={memoEditorRows(candidates, memo)}
       selected={new Set()}
       onToggle={toggle}
       busy
