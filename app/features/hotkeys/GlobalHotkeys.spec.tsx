@@ -299,13 +299,13 @@ it.each([
   { loggedIn: true, superuser: false, allowed: false },
   { loggedIn: false, superuser: true, allowed: false },
 ])(
-  "g aと管理画面のヘルプを権限に応じて制限する: %j",
+  "g Shift+aと管理画面のヘルプを権限に応じて制限する: %j",
   async ({ loggedIn, superuser, allowed }) => {
     auth.isAuthenticated = loggedIn;
     auth.isSuperuser = superuser;
     const user = userEvent.setup();
     renderHotkeys();
-    await user.keyboard("ga");
+    await user.keyboard("g{Shift>}A{/Shift}");
     expect(screen.getByRole("status", { name: "現在地" }).textContent).toBe(
       allowed ? "/admin" : "/",
     );
@@ -314,14 +314,56 @@ it.each([
   },
 );
 
-it("superuserでも入力中のg aは入力として扱う", async () => {
+it.each([
+  ["gc", "/clippings", "切り抜きへ移動", false],
+  ["gc", "/clippings", "切り抜きへ移動", true],
+  ["ga", "/articles", "Articleへ移動", false],
+  ["ga", "/articles", "Articleへ移動", true],
+] as const)(
+  "%sで%sへ移動し「%s」を案内する（管理者: %s）",
+  async (chord, path, help, superuser) => {
+    auth.isSuperuser = superuser;
+    const user = userEvent.setup();
+    renderHotkeys();
+    await user.keyboard(chord);
+    expect(screen.getByRole("status", { name: "現在地" }).textContent).toBe(
+      path,
+    );
+    await user.keyboard("?");
+    expect(screen.getByText(help)).toBeVisible();
+  },
+);
+
+it.each(["gc", "ga", "g{Shift>}A{/Shift}"])(
+  "入力中・未ログインでは%sで移動しない",
+  async (chord) => {
+    auth.isAuthenticated = false;
+    const user = userEvent.setup();
+    renderHotkeys();
+    await user.keyboard(chord);
+    expect(screen.getByRole("status", { name: "現在地" }).textContent).toBe(
+      "/",
+    );
+    await user.keyboard("?");
+    expect(screen.queryByText("切り抜きへ移動")).not.toBeInTheDocument();
+    expect(screen.queryByText("Articleへ移動")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("textbox", { name: "入力欄" }));
+    await user.keyboard(chord);
+    expect(screen.getByRole("status", { name: "現在地" }).textContent).toBe(
+      "/",
+    );
+  },
+);
+
+it("superuserでも入力中のg Shift+aは入力として扱う", async () => {
   auth.isSuperuser = true;
   const user = userEvent.setup();
   renderHotkeys();
   const input = screen.getByRole("textbox", { name: "入力欄" });
   await user.click(input);
-  await user.keyboard("ga");
-  expect(input).toHaveValue("ga");
+  await user.keyboard("g{Shift>}A{/Shift}");
+  expect(input).toHaveValue("gA");
   expect(screen.getByRole("status", { name: "現在地" }).textContent).toBe("/");
 });
 

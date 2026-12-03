@@ -56,7 +56,7 @@ export function HotkeyProvider({ children }: PropsWithChildren) {
               <dl className="mt-1 divide-y">
                 <HotkeyRow keys={["g", "h"]} label="履歴を開く" />
                 {isAuthenticated && user?.is_superuser && (
-                  <HotkeyRow keys={["g", "a"]} label="管理画面へ移動" />
+                  <HotkeyRow keys={["g", "Shift+a"]} label="管理画面へ移動" />
                 )}
                 {isAuthenticated && (
                   <>
@@ -66,6 +66,8 @@ export function HotkeyProvider({ children }: PropsWithChildren) {
                     <HotkeyRow keys={["g", "p"]} label="プロフィールへ移動" />
                     <HotkeyRow keys={["g", "n"]} label="通知へ移動" />
                     <HotkeyRow keys={["g", "b"]} label="ブックマークへ移動" />
+                    <HotkeyRow keys={["g", "c"]} label="切り抜きへ移動" />
+                    <HotkeyRow keys={["g", "a"]} label="Articleへ移動" />
                     <HotkeyRow keys={["g", "i"]} label="インポートへ移動" />
                   </>
                 )}
@@ -166,6 +168,8 @@ export default function GlobalHotkeys() {
       }
 
       const key = event.key.toLowerCase();
+      // Shift自体では連続キーの待機を解除しない（g → Shift+a）。
+      if (key === "shift") return;
       const dialogs = document.querySelectorAll(
         '[role="dialog"]:not([data-state="closed"]), [role="alertdialog"]:not([data-state="closed"]), dialog[open]',
       );
@@ -330,7 +334,7 @@ export default function GlobalHotkeys() {
       resetChord();
 
       const actions: Record<string, (() => void) | undefined> = {
-        a:
+        A:
           isAuthenticated && user?.is_superuser
             ? () => navigate("/admin")
             : undefined,
@@ -343,11 +347,13 @@ export default function GlobalHotkeys() {
           : undefined,
         n: isAuthenticated ? () => navigate("/notifications") : undefined,
         b: isAuthenticated ? () => navigate("/bookmarks") : undefined,
+        c: isAuthenticated ? () => navigate("/clippings") : undefined,
+        a: isAuthenticated ? () => navigate("/articles") : undefined,
         i: isAuthenticated ? () => navigate("/import") : undefined,
         s: () => navigate("/search"),
         q: () => navigate("/search?type=quiz"),
       };
-      const action = actions[key];
+      const action = actions[key === "a" && event.shiftKey ? "A" : key];
       if (!action) return;
       event.preventDefault();
       action();
