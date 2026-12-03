@@ -1,6 +1,16 @@
 import { API_BASE_URL, requestJson } from "~/shared/lib/requestJson";
 
-export type ArticleSourceRef = { kind: "clipping" | "bookmark"; uid: string };
+export type ArticleSourceRef = {
+  kind: "clipping" | "bookmark" | "term";
+  uid: string;
+};
+export type ArticleTermCandidate = {
+  name: string;
+  sentence_id: string;
+  definition: string;
+  resource_id: string;
+  resource_name: string;
+};
 export type ArticleSource = ArticleSourceRef & {
   title: string;
   text: string;

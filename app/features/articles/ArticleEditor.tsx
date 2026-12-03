@@ -13,10 +13,10 @@ import {
 import { Button } from "~/shared/components/ui/button";
 import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
-import { Textarea } from "~/shared/components/ui/textarea";
 import ArticleAnalysis from "./ArticleAnalysis";
 import ArticlePublication from "./ArticlePublication";
 import ArticleSources from "./ArticleSources";
+import ArticleTextEditor from "./ArticleTextEditor";
 import type { Article } from "./api";
 import { useArticleDraft } from "./useArticleDraft";
 
@@ -89,6 +89,11 @@ export default function ArticleEditor({
           >
             閉じる
           </Button>
+          <ArticleSources
+            sources={draft.sources}
+            onChange={draft.setSources}
+            disabled={draft.busy}
+          />
           {draft.stored && (
             <Button variant="destructive" onClick={() => setConfirm("delete")}>
               削除
@@ -100,29 +105,22 @@ export default function ArticleEditor({
             {draft.error}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
+        <div className="min-w-0">
           <div className="min-w-0 space-y-3">
-            <Label htmlFor="article-text">自分の文章</Label>
-            <Textarea
-              id="article-text"
-              rows={18}
-              wrap="off"
-              className="min-h-80 max-w-full overflow-auto whitespace-pre font-mono text-sm"
-              maxLength={100000}
-              placeholder={"主題: 考えたこと\n  -> そこから言えること"}
-              value={draft.text}
-              onChange={(event) => draft.setText(event.target.value)}
+            <ArticleTextEditor
+              disabled={draft.busy}
+              text={draft.text}
+              sources={draft.sources}
+              onChange={draft.setText}
+              onSourcesChange={draft.setSources}
             />
             <p className="text-xs text-muted-foreground">
-              単文形式で書けます。引用資料の用語はまだ本文から参照できません。@importは今後対応します。
+              {
+                "{用語名 で補完できます。定義と出典は参考資料へ追加します。@importによる名前空間参照はまだ未対応です。"
+              }
             </p>
             <ArticleAnalysis title={draft.title} text={draft.text} />
           </div>
-          <ArticleSources
-            sources={draft.sources}
-            onChange={draft.setSources}
-            disabled={draft.busy}
-          />
         </div>
       </fieldset>
       <AlertDialog

@@ -130,6 +130,7 @@ it("creates a private draft with a separately sourced quote, reopens it, updates
   await user.clear(screen.getByLabelText("タイトル"));
   await user.type(screen.getByLabelText("タイトル"), "二冊から考えたこと");
   await user.type(screen.getByLabelText("自分の文章"), "主題: 自分の考え");
+  await user.click(screen.getByRole("button", { name: "参考資料 (0)" }));
   await user.click(screen.getByRole("button", { name: "素材を追加" }));
   await user.click(
     await screen.findByRole("button", { name: /引用したい部分/ }),
@@ -138,6 +139,7 @@ it("creates a private draft with a separately sourced quote, reopens it, updates
     source.text,
   );
   expect(screen.getByLabelText("自分の文章")).toHaveValue("主題: 自分の考え");
+  await user.keyboard("{Escape}");
   await user.click(screen.getByRole("button", { name: "下書きを保存" }));
   await screen.findByText("保存済み");
   const create = fetcher.mock.calls.find(
@@ -236,6 +238,7 @@ it("does not add a quote when the source picker was cancelled before its respons
   const user = userEvent.setup();
   view();
   await user.click(screen.getByRole("button", { name: "新しいArticle" }));
+  await user.click(screen.getByRole("button", { name: "参考資料 (0)" }));
   await user.click(screen.getByRole("button", { name: "素材を追加" }));
   await user.click(
     await screen.findByRole("button", { name: /引用したい部分/ }),

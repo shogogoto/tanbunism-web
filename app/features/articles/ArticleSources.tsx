@@ -15,6 +15,14 @@ import {
   DialogTitle,
 } from "~/shared/components/ui/dialog";
 import { Input } from "~/shared/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "~/shared/components/ui/sheet";
 import { matchesSearchText } from "~/shared/lib/searchText";
 import {
   type ArticleSource,
@@ -24,6 +32,41 @@ import {
 } from "./api";
 
 export default function ArticleSources({
+  sources,
+  onChange,
+  disabled,
+}: {
+  sources: ArticleSource[];
+  onChange: (sources: ArticleSource[]) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="outline" disabled={disabled}>
+          参考資料 ({sources.length})
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle>参考資料</SheetTitle>
+          <SheetDescription>
+            本文とは別に保存します。参考資料は自動公開されません。
+          </SheetDescription>
+        </SheetHeader>
+        <div className="min-h-0 overflow-y-auto px-4 pb-6">
+          <SourceContents
+            sources={sources}
+            onChange={onChange}
+            disabled={disabled}
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function SourceContents({
   sources,
   onChange,
   disabled,
