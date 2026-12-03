@@ -14,11 +14,25 @@ export type ArticleSummary = {
   revision: number;
   created: number;
   updated: number;
+  published_revision?: number | null;
+  published_at?: number | null;
 };
 export type Article = ArticleSummary & {
   text: string;
   sources: ArticleSource[];
 };
+export type PublicArticleSummary = {
+  uid: string;
+  title: string;
+  published_at: number;
+  author_name: string;
+  author_username: string | null;
+};
+export type PublicArticle = PublicArticleSummary & { text: string };
+
+export function publicArticlePath(uid: string): string {
+  return `/articles/${encodeURIComponent(uid)}`;
+}
 export type ArticleDraft = {
   title: string;
   text: string;

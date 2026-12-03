@@ -15,6 +15,7 @@ import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
 import ArticleAnalysis from "./ArticleAnalysis";
+import ArticlePublication from "./ArticlePublication";
 import ArticleSources from "./ArticleSources";
 import type { Article } from "./api";
 import { useArticleDraft } from "./useArticleDraft";
@@ -47,12 +48,18 @@ export default function ArticleEditor({
       className="min-w-0 space-y-4 rounded-lg border p-4"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">非公開の下書き</h2>
+        <h2 className="font-semibold">下書きの編集</h2>
         <span className="text-xs text-muted-foreground">
           {draft.dirty ? "未保存の変更があります" : "保存済み"}
         </span>
       </header>
       <fieldset disabled={draft.busy} className="min-w-0 space-y-4">
+        <ArticlePublication
+          article={draft.stored}
+          dirty={draft.dirty}
+          busy={draft.busy}
+          onChange={draft.setPublication}
+        />
         <div className="space-y-2">
           <Label htmlFor="article-title">タイトル</Label>
           <Input
@@ -107,7 +114,7 @@ export default function ArticleEditor({
               onChange={(event) => draft.setText(event.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              単文形式で書けます。引用資料の用語はまだ本文から参照できません。@import・公開機能は今後対応します。
+              単文形式で書けます。引用資料の用語はまだ本文から参照できません。@importは今後対応します。
             </p>
             <ArticleAnalysis title={draft.title} text={draft.text} />
           </div>
@@ -136,7 +143,7 @@ export default function ArticleEditor({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === "delete"
-                ? "この下書きだけを削除します。元の資料や切り抜きは残ります。"
+                ? "このArticleと公開版を削除します。元の資料や切り抜きは残ります。"
                 : "保存していない文章や素材の変更は失われます。"}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -1,5 +1,6 @@
 import { FilePenLine, Plus } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import useSWR from "swr";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { Button } from "~/shared/components/ui/button";
@@ -48,16 +49,21 @@ function AccountArticles({ userId }: { userId: string }) {
           <FilePenLine />
           Article
         </h1>
-        <Button
-          disabled={editing || creating}
-          onClick={() => {
-            setSelected(undefined);
-            setCreating(true);
-          }}
-        >
-          <Plus className="size-4" />
-          新しいArticle
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/articles/public">公開記事を読む</Link>
+          </Button>
+          <Button
+            disabled={editing || creating}
+            onClick={() => {
+              setSelected(undefined);
+              setCreating(true);
+            }}
+          >
+            <Plus className="size-4" />
+            新しいArticle
+          </Button>
+        </div>
       </header>
       <p className="text-sm text-muted-foreground">
         読書メモから素材を集め、自分の考えを組み立てる作業場です。下書きは本人だけが閲覧できます。
@@ -92,6 +98,11 @@ function AccountArticles({ userId }: { userId: string }) {
                   }}
                 >
                   <span className="break-words">{item.title}</span>
+                  {item.published_at && (
+                    <span className="text-xs text-muted-foreground">
+                      公開中
+                    </span>
+                  )}
                   <time className="text-xs text-muted-foreground">
                     {new Date(item.updated).toLocaleDateString("ja-JP")}
                   </time>

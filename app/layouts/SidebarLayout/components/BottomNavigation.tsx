@@ -40,6 +40,11 @@ export default function BottomNavigation() {
       )}
       {!isAuthenticated && (
         <>
+          <NavigationItem
+            to="/articles/public"
+            label="公開記事"
+            icon={<FilePenLine />}
+          />
           <NavigationItem to="/login" label="ログイン" icon={<LogIn />} />
           <NavigationItem to="/register" label="新規作成" icon={<UserPlus />} />
         </>

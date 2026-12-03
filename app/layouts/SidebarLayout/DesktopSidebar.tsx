@@ -66,7 +66,10 @@ export default function DesktopSidebar({ collapsed, onToggle }: Props) {
             ]
           : []),
       ]
-    : publicLinks;
+    : [
+        ...publicLinks,
+        { to: "/articles/public", label: "公開記事", icon: FilePenLine },
+      ];
 
   return (
     <aside

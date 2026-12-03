@@ -29,6 +29,8 @@ export default [
     route("bookmarks", "routes/bookmarks.tsx"),
     route("clippings", "routes/clippings.tsx"),
     route("articles", "routes/articles.tsx"),
+    route("articles/public", "routes/articles-public.tsx"),
+    route("articles/:id", "routes/article-public.tsx"),
     route("import", "routes/import.tsx"),
 
     route("dashboard", "routes/dashboard.tsx"),

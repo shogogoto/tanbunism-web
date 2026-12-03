@@ -110,6 +110,39 @@ export function useArticleDraft(
       if (active.current) setBusy(false);
     }
   }
+  async function setPublication(publish: boolean) {
+    if (!stored || lock.current || (publish && dirty)) return;
+    lock.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const path = `/${stored.uid}/publication`;
+      const saved = publish
+        ? await articleRequest<Article>(path, "POST", {
+            revision: stored.revision,
+          })
+        : await articleRequest<Article>(
+            `${path}?revision=${stored.revision}`,
+            "DELETE",
+          );
+      if (!active.current) return;
+      setStored(saved);
+      toast.success(
+        publish ? "Articleを公開しました" : "Articleを非公開にしました",
+      );
+      onSaved(saved);
+    } catch (cause) {
+      if (active.current)
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "公開設定を変更できませんでした。",
+        );
+    } finally {
+      lock.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
   return {
     title,
     setTitle,
@@ -123,5 +156,6 @@ export function useArticleDraft(
     error,
     save,
     remove,
+    setPublication,
   };
 }
