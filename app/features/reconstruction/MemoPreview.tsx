@@ -20,7 +20,7 @@ export default function MemoPreview({
     <div
       aria-label="完成プレビュー"
       aria-busy={busy}
-      className="max-h-[55dvh] overflow-auto rounded-md border p-3"
+      className="h-[45dvh] overflow-auto rounded-md border p-3 [scrollbar-gutter:stable]"
     >
       <div className="min-w-max space-y-0.5 font-mono text-sm leading-relaxed">
         {rows.map((line, index) => {

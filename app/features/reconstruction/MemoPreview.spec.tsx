@@ -49,6 +49,10 @@ it("keeps exact output notation and binds repeated lines to one original ID", as
     expect(checkbox).not.toBeChecked();
   expect(screen.getByText("<- `本文`")).toHaveTextContent("<- `本文`");
   expect(screen.getByLabelText("完成プレビュー")).toHaveClass("overflow-auto");
+  expect(screen.getByLabelText("完成プレビュー")).toHaveClass(
+    "h-[45dvh]",
+    "[scrollbar-gutter:stable]",
+  );
   expect(screen.getByText("<- `本文`").closest("span")).toHaveClass(
     "whitespace-pre",
   );

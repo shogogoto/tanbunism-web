@@ -119,7 +119,10 @@ export default function ClippingPage() {
         </div>
       </div>
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent className={memoExportDialogClassName}>
+        <DialogContent
+          className={memoExportDialogClassName}
+          aria-describedby={undefined}
+        >
           {creating && (
             <NewClipping
               onSaved={(saved) => {

@@ -118,7 +118,10 @@ export default function ClippingEditor({
         </p>
       )}
       <Dialog open={editing} onOpenChange={setEditing}>
-        <DialogContent className={memoExportDialogClassName}>
+        <DialogContent
+          className={memoExportDialogClassName}
+          aria-describedby={undefined}
+        >
           {editing && (
             <ClippingSource resourceId={clipping.resource_id}>
               <MemoExportPanel

@@ -135,7 +135,18 @@ it("automatically reconstructs selections and related definitions, then copies w
   expect(
     screen.getByRole("checkbox", { name: "記憶: 保持する働き" }),
   ).toBeChecked();
-  expect(screen.getByLabelText("再構成したメモ")).not.toBeVisible();
+  expect(screen.getByLabelText("再構成したメモ")).toBeVisible();
+  expect(screen.getByRole("dialog")).toHaveClass("h-[90dvh]");
+  expect(screen.queryByText("文字列を確認")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/チェックした単文だけを出力します/),
+  ).not.toBeInTheDocument();
+  expect(
+    screen
+      .getByLabelText("タイトル")
+      .compareDocumentPosition(screen.getByLabelText("単文を検索")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(screen.getByLabelText("再構成したメモ")).toHaveAttribute(
     "wrap",
     "off",

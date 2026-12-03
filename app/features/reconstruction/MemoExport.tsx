@@ -10,7 +10,6 @@ import { Button } from "~/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "~/shared/components/ui/dialog";
@@ -38,7 +37,10 @@ export default function MemoExport() {
         メモを書き出す
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={memoExportDialogClassName}>
+        <DialogContent
+          className={memoExportDialogClassName}
+          aria-describedby={undefined}
+        >
           {open && <MemoExportPanel />}
         </DialogContent>
       </Dialog>
@@ -108,9 +110,6 @@ export function MemoExportPanel({
         <DialogTitle>
           {initial ? "切り抜きの選択を編集" : "読書メモを書き出す"}
         </DialogTitle>
-        <DialogDescription>
-          チェックした単文だけを出力します。未選択は薄く表示し、元のリソースは変更しません。
-        </DialogDescription>
       </DialogHeader>
       {missing > 0 && (
         <p role="alert" className="text-sm text-amber-700">
@@ -120,11 +119,12 @@ export function MemoExportPanel({
       )}
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <section className="shrink-0 space-y-3" aria-label="単文の選択">
+          <Label htmlFor="memo-export-title">タイトル</Label>
           <Input
-            aria-label="単文を検索"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="用語・本文を検索"
+            id="memo-export-title"
+            value={title}
+            maxLength={120}
+            onChange={(event) => setTitle(event.target.value)}
           />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm">
@@ -204,12 +204,11 @@ export function MemoExportPanel({
           className="min-w-0 shrink-0 space-y-3"
           aria-label="再構成プレビュー"
         >
-          <Label htmlFor="memo-export-title">タイトル</Label>
           <Input
-            id="memo-export-title"
-            value={title}
-            maxLength={120}
-            onChange={(event) => setTitle(event.target.value)}
+            aria-label="単文を検索"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="用語・本文を検索"
           />
           <div className="flex flex-wrap gap-3 text-sm">
             <label className="flex items-center gap-2">
@@ -229,11 +228,7 @@ export function MemoExportPanel({
               小見出しを含める
             </label>
           </div>
-          {busy && (
-            <output className="block text-sm text-muted-foreground">
-              再構成中…
-            </output>
-          )}
+          {busy && <output className="sr-only">再構成中…</output>}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -265,25 +260,18 @@ export function MemoExportPanel({
                   </ul>
                 </div>
               )}
-              <details className="rounded-md border">
-                <summary className="cursor-pointer px-3 py-2 text-sm">
-                  文字列を確認
-                </summary>
-                <Textarea
-                  readOnly
-                  wrap="off"
-                  aria-label="再構成したメモ"
-                  className="min-h-64 max-h-[45dvh] max-w-full overflow-auto whitespace-pre font-mono leading-relaxed"
-                  value={result.text}
-                />
-              </details>
             </>
+          ) : null}
+          {result ? (
+            <Textarea
+              readOnly
+              wrap="off"
+              aria-label="再構成したメモ"
+              className="h-32 min-h-32 max-h-32 max-w-full resize-none overflow-auto whitespace-pre font-mono leading-relaxed"
+              value={result.text}
+            />
           ) : (
-            <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-              {busy
-                ? "選択した単文からメモを再構成しています。"
-                : "単文を選ぶと、メモが自動で再構成されます。"}
-            </p>
+            <div aria-hidden="true" className="h-32 rounded-md border" />
           )}
         </section>
       </div>
