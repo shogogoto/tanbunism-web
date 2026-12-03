@@ -103,7 +103,7 @@ it("creates a saved clipping without visiting resource detail, then reads it aft
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) => {
     const path = new URL(url).pathname;
     if (path.endsWith("/reconstruction"))
-      return json({ text: saved.text, valid: true, warnings: [] });
+      return json({ text: saved.text, valid: true, warnings: [], lines: [] });
     if (path === "/clippings" && init.method === "POST") {
       stored = { ...saved, ...JSON.parse(String(init.body)) };
       return json(stored);
@@ -143,7 +143,7 @@ it("restores saved checkboxes, updates the same clipping and reopens the new sel
   let stored: Clipping | undefined = { ...saved };
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) => {
     if (new URL(url).pathname.endsWith("/reconstruction"))
-      return json({ text: "別の単文\n", valid: true, warnings: [] });
+      return json({ text: "別の単文\n", valid: true, warnings: [], lines: [] });
     if (init.method === "PUT") {
       stored = { ...saved, ...JSON.parse(String(init.body)), revision: 2 };
       return json(stored);
@@ -250,7 +250,7 @@ it("retains a draft on a conflict and does not retry writes", async () => {
   const user = userEvent.setup();
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) =>
     new URL(url).pathname.endsWith("/reconstruction")
-      ? json({ text: saved.text, valid: true, warnings: [] })
+      ? json({ text: saved.text, valid: true, warnings: [], lines: [] })
       : init.method === "PUT"
         ? json({ detail: "別の画面で更新されています" }, 409)
         : json(new URL(url).pathname === "/clippings" ? [saved] : saved),
@@ -315,7 +315,7 @@ it("keeps the saved snapshot on cancel and never writes checkbox drafts automati
   const fetcher = vi.fn(async (url: string, _init: RequestInit = {}) =>
     json(
       new URL(url).pathname.endsWith("/reconstruction")
-        ? { text: "変更プレビュー", valid: true, warnings: [] }
+        ? { text: "変更プレビュー", valid: true, warnings: [], lines: [] }
         : new URL(url).pathname === "/clippings"
           ? [saved]
           : saved,

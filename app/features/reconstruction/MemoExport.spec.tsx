@@ -41,9 +41,55 @@ const memo = {
   text: "# 元のメモ\n  記憶: 保持する働き\n  {記憶}を思い出す\n",
   valid: true,
   warnings: [],
+  lines: [
+    { text: "# 元のメモ", source_id: null },
+    { text: "  記憶: 保持する働き", source_id: "a" },
+    { text: "  {記憶}を思い出す", source_id: "b" },
+  ],
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
+
+it("edits the completed preview directly and restores excluded sentences from the picker", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url, init) => {
+      const body = JSON.parse(init.body);
+      const lines = (body.selected_ids as (keyof typeof context.uids)[]).map(
+        (id) => ({ source_id: id, text: context.uids[id] }),
+      );
+      return json({
+        text: `${lines.map((line) => line.text).join("\n")}\n`,
+        lines,
+        valid: true,
+        warnings: [],
+      });
+    }),
+  );
+  render(<MemoExport />);
+  await user.click(screen.getByRole("button", { name: "メモを書き出す" }));
+  await user.click(
+    screen.getByRole("checkbox", { name: "記憶: 保持する働き" }),
+  );
+  await user.click(screen.getByRole("checkbox", { name: "{記憶}を思い出す" }));
+  await screen.findByRole("checkbox", { name: "出力行 2 を含める" });
+  await user.click(screen.getByText("単文を追加・選び直す"));
+  await user.click(screen.getByRole("checkbox", { name: "出力行 1 を含める" }));
+  expect(screen.getByRole("button", { name: "コピー" })).toBeDisabled();
+  expect(screen.getByLabelText("完成プレビュー")).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("checkbox", { name: "出力行 2 を含める" }),
+    ).not.toBeInTheDocument(),
+  );
+  await user.click(screen.getByText("単文を追加・選び直す"));
+  const removed = screen.getByRole("checkbox", { name: "記憶: 保持する働き" });
+  expect(removed).not.toBeChecked();
+  await user.click(removed);
+  await screen.findByRole("checkbox", { name: "出力行 2 を含める" });
+  expect(screen.getByRole("button", { name: "コピー" })).toBeEnabled();
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -70,6 +116,11 @@ it("automatically reconstructs selections and related definitions, then copies w
   await user.click(screen.getByRole("button", { name: "定義を補う" }));
   expect(screen.getByRole("checkbox", { name: /保持する働き/ })).toBeChecked();
   expect(await screen.findByLabelText("再構成したメモ")).toHaveValue(memo.text);
+  expect(screen.getByLabelText("完成プレビュー")).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", { name: "出力行 2 を含める" }),
+  ).toBeChecked();
+  expect(screen.getByLabelText("再構成したメモ")).not.toBeVisible();
   expect(screen.getByLabelText("再構成したメモ")).toHaveAttribute(
     "wrap",
     "off",

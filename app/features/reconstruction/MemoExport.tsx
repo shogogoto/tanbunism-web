@@ -18,6 +18,7 @@ import { Input } from "~/shared/components/ui/input";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
 import { matchesSearchText } from "~/shared/lib/searchText";
+import MemoPreview from "./MemoPreview";
 import { memoExportDialogClassName } from "./layout";
 import {
   MAX_SELECTED,
@@ -76,6 +77,7 @@ export function MemoExportPanel({
     () => initial?.title ?? defaultClippingTitle(),
   );
   const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(!initial);
   const [includeTitle, setIncludeTitle] = useState(
     initial?.include_title ?? /^#\s/u.test(initial?.text ?? ""),
   );
@@ -86,7 +88,7 @@ export function MemoExportPanel({
     (id) => !availableIds.has(id),
   ).length;
   const [relatedLimit, setRelatedLimit] = useState(false);
-  const { result, error, busy } = useMemoReconstruction(
+  const { result, preview, error, busy } = useMemoReconstruction(
     rootId,
     selected,
     title,
@@ -103,7 +105,7 @@ export function MemoExportPanel({
           {initial ? "切り抜きの選択を編集" : "読書メモを書き出す"}
         </DialogTitle>
         <DialogDescription>
-          単文を選び、階層と関係を保ったメモに再構成します。元のリソースは変更しません。
+          完成プレビューのチェックで単文を選びます。元のリソースは変更しません。
         </DialogDescription>
       </DialogHeader>
       {missing > 0 && (
@@ -112,34 +114,30 @@ export function MemoExportPanel({
           件見つかりません。元のリソースが変更されています。選択を確認してから保存してください。
         </p>
       )}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <section className="shrink-0 space-y-3" aria-label="単文の選択">
-          <Input
-            aria-label="単文を検索"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="用語・本文を検索"
-          />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm">
               選択 {selected.size} / {MAX_SELECTED}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={
-                !filtered.length ||
-                new Set([...selected, ...filtered.map((item) => item.id)])
-                  .size > MAX_SELECTED
-              }
-              onClick={() =>
-                setSelected(
-                  new Set([...selected, ...filtered.map((item) => item.id)]),
-                )
-              }
-            >
-              表示中を選択
-            </Button>
+            {adding && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={
+                  !filtered.length ||
+                  new Set([...selected, ...filtered.map((item) => item.id)])
+                    .size > MAX_SELECTED
+                }
+                onClick={() =>
+                  setSelected(
+                    new Set([...selected, ...filtered.map((item) => item.id)]),
+                  )
+                }
+              >
+                表示中を選択
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -193,45 +191,62 @@ export function MemoExportPanel({
               選択上限の100件に達しました。追加できていない関連が残っている可能性があります。
             </output>
           )}
-          <div className="max-h-[35dvh] overflow-y-auto rounded-md border md:max-h-[55dvh]">
-            {filtered.map((item) => (
-              <label
-                key={item.id}
-                className="flex cursor-pointer items-start gap-2 border-b p-3 last:border-b-0 hover:bg-muted"
-                style={{
-                  paddingLeft: `${12 + Math.min(item.depth, 4) * 10}px`,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  className="mt-1 shrink-0"
-                  checked={selected.has(item.id)}
-                  disabled={
-                    !selected.has(item.id) && selected.size >= MAX_SELECTED
-                  }
-                  onChange={(event) => {
-                    const next = new Set(selected);
-                    if (event.target.checked) next.add(item.id);
-                    else next.delete(item.id);
-                    setSelected(next);
+          <details
+            open={adding}
+            onToggle={(event) => setAdding(event.currentTarget.open)}
+            className="rounded-md border"
+          >
+            <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
+              単文を追加・選び直す
+            </summary>
+            <div className="p-3">
+              <Input
+                aria-label="単文を検索"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="用語・本文を検索"
+              />
+            </div>
+            <div className="max-h-[30dvh] overflow-y-auto">
+              {filtered.map((item) => (
+                <label
+                  key={item.id}
+                  className="flex cursor-pointer items-start gap-2 border-b p-3 last:border-b-0 hover:bg-muted"
+                  style={{
+                    paddingLeft: `${12 + Math.min(item.depth, 4) * 10}px`,
                   }}
-                />
-                <span className="min-w-0 break-words text-sm">
-                  {item.name && (
-                    <>
-                      <strong>{item.name}:</strong>{" "}
-                    </>
-                  )}
-                  {item.text}
-                </span>
-              </label>
-            ))}
-            {!filtered.length && (
-              <p className="p-3 text-sm text-muted-foreground">
-                対象の単文がありません。
-              </p>
-            )}
-          </div>
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-1 shrink-0"
+                    checked={selected.has(item.id)}
+                    disabled={
+                      !selected.has(item.id) && selected.size >= MAX_SELECTED
+                    }
+                    onChange={(event) => {
+                      const next = new Set(selected);
+                      if (event.target.checked) next.add(item.id);
+                      else next.delete(item.id);
+                      setSelected(next);
+                    }}
+                  />
+                  <span className="min-w-0 break-words text-sm">
+                    {item.name && (
+                      <>
+                        <strong>{item.name}:</strong>{" "}
+                      </>
+                    )}
+                    {item.text}
+                  </span>
+                </label>
+              ))}
+              {!filtered.length && (
+                <p className="p-3 text-sm text-muted-foreground">
+                  対象の単文がありません。
+                </p>
+              )}
+            </div>
+          </details>
         </section>
         <section
           className="min-w-0 shrink-0 space-y-3"
@@ -272,6 +287,20 @@ export function MemoExportPanel({
               {error}
             </p>
           )}
+          {preview && (
+            <MemoPreview
+              memo={preview}
+              selected={selected}
+              availableIds={availableIds}
+              busy={busy}
+              onToggle={(id) => {
+                const next = new Set(selected);
+                if (next.has(id)) next.delete(id);
+                else if (next.size < MAX_SELECTED) next.add(id);
+                setSelected(next);
+              }}
+            />
+          )}
           {result ? (
             <>
               {result.warnings.length > 0 && (
@@ -287,13 +316,18 @@ export function MemoExportPanel({
                   </ul>
                 </div>
               )}
-              <Textarea
-                readOnly
-                wrap="off"
-                aria-label="再構成したメモ"
-                className="min-h-64 max-h-[45dvh] max-w-full overflow-auto whitespace-pre font-mono leading-relaxed"
-                value={result.text}
-              />
+              <details className="rounded-md border">
+                <summary className="cursor-pointer px-3 py-2 text-sm">
+                  文字列を確認
+                </summary>
+                <Textarea
+                  readOnly
+                  wrap="off"
+                  aria-label="再構成したメモ"
+                  className="min-h-64 max-h-[45dvh] max-w-full overflow-auto whitespace-pre font-mono leading-relaxed"
+                  value={result.text}
+                />
+              </details>
             </>
           ) : (
             <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ export type ReconstructedMemo = {
   text: string;
   warnings: string[];
   valid: boolean;
+  lines: { text: string; source_id: string | null }[];
 };
 
 const PREVIEW_DELAY_MS = 250;
@@ -27,6 +28,7 @@ export function useMemoReconstruction(
   const eligible = selected.size > 0 && !!title.trim();
   const [response, setResponse] = useState<{
     key: string;
+    resourceId: string;
     data?: ReconstructedMemo;
     error?: string;
   }>();
@@ -48,11 +50,16 @@ export function useMemoReconstruction(
           },
           { errorMessage: "メモを再構成できませんでした。" },
         );
-        if (!request.signal.aborted) setResponse({ key, data });
+        if (!Array.isArray(data.lines))
+          throw new Error(
+            "再構成結果を読み取れません。サーバーの更新後にもう一度お試しください。",
+          );
+        if (!request.signal.aborted) setResponse({ key, resourceId, data });
       } catch (cause) {
         if (!request.signal.aborted)
           setResponse({
             key,
+            resourceId,
             error:
               cause instanceof Error
                 ? cause.message
@@ -69,6 +76,10 @@ export function useMemoReconstruction(
   const current = eligible && response?.key === key ? response : undefined;
   return {
     result: current?.data,
+    preview:
+      eligible && response?.resourceId === resourceId
+        ? response.data
+        : undefined,
     error: current?.error,
     busy: eligible && !current,
   };
