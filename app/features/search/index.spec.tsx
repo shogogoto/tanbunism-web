@@ -61,6 +61,10 @@ let knowledgeRequests: URL[] = [];
 let resourceRequests: ResourceSearchBody[] = [];
 let userRequests: UserSearchBody[] = [];
 const server = setupServer(
+  http.get("*/articles/public/search", () =>
+    HttpResponse.json({ data: [], has_more: false }),
+  ),
+  http.get("*/quiz/search", () => HttpResponse.json({ data: [], total: 0 })),
   http.get("*/tanbun/", ({ request }) => {
     requestedTypes.push("knowledge");
     knowledgeRequests.push(new URL(request.url));
@@ -132,7 +136,7 @@ function CurrentLocation() {
   return <output aria-label="現在地">{useLocation().pathname}</output>;
 }
 
-function renderSearch(initialEntry = "/search?q=数学") {
+function renderSearch(initialEntry = "/search?q=数学&type=knowledge") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <HistoryPanelProvider>
@@ -377,7 +381,7 @@ describe("統合検索", () => {
       ),
     );
     renderSearch(
-      "/search?knowledge_order=pagerank&knowledge_resource=resource-1",
+      "/search?type=knowledge&knowledge_order=pagerank&knowledge_resource=resource-1",
     );
     const rank = await screen.findByLabelText("PageRank: 未計算・要再計算");
     expect(rank).toHaveTextContent("—");
@@ -643,7 +647,7 @@ describe("統合検索", () => {
       }),
     );
 
-    renderSearch("/search?types=knowledge");
+    renderSearch("/search?type=knowledge");
 
     expect(await screen.findByText("知識 1")).toBeVisible();
     expect(await screen.findByText("知識 2")).toBeVisible();

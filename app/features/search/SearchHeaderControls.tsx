@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Button } from "~/shared/components/ui/button";
 import { Input } from "~/shared/components/ui/input";
 import { useDebounce } from "~/shared/hooks/useDebounce";
@@ -82,9 +82,9 @@ export default function SearchHeaderControls() {
 
   function selectType(type: SearchType) {
     updateParams((next) => {
-      if (type === "knowledge") next.delete("type");
-      else next.set("type", type);
+      next.set("type", type);
       next.delete("types");
+      next.delete("page");
     });
   }
 
@@ -103,63 +103,83 @@ export default function SearchHeaderControls() {
             className="pl-10 pr-12"
           />
           <div className="absolute right-1 top-1">
-            {currentType !== "quiz" && currentType !== "article" && (
-              <SearchSettingsPanel
-                currentType={currentType}
-                settings={settings}
-                onChange={(nextSettings) =>
-                  setSearchParams(
-                    (current) => writeSearchSettings(current, nextSettings),
-                    { replace: true },
-                  )
-                }
-                onReset={() =>
-                  setSearchParams(
-                    (current) =>
-                      writeSearchSettings(current, defaultSearchSettings),
-                    { replace: true },
-                  )
-                }
-              />
-            )}
+            {currentType &&
+              currentType !== "quiz" &&
+              currentType !== "article" && (
+                <SearchSettingsPanel
+                  currentType={currentType}
+                  settings={settings}
+                  onChange={(nextSettings) =>
+                    setSearchParams(
+                      (current) => writeSearchSettings(current, nextSettings),
+                      { replace: true },
+                    )
+                  }
+                  onReset={() =>
+                    setSearchParams(
+                      (current) =>
+                        writeSearchSettings(current, defaultSearchSettings),
+                      { replace: true },
+                    )
+                  }
+                />
+              )}
           </div>
         </div>
-        <div
-          className="flex items-center justify-center gap-1"
-          role="tablist"
-          aria-label="検索対象"
-        >
-          {searchTypes.map((type, index) => (
-            <Button
-              key={type}
-              type="button"
-              size="sm"
-              variant="ghost"
-              role="tab"
-              aria-label={labels[type]}
-              title={`Ctrl+${index + 1}`}
-              className={`h-8 gap-1.5 rounded-md px-2 text-xs transition-all ${
-                currentType === type
-                  ? `bg-accent font-medium ring-1 ring-inset ring-foreground/70 ${activeTypeStyles[type]}`
-                  : "text-muted-foreground opacity-55"
-              }`}
-              aria-selected={currentType === type}
-              onClick={() => selectType(type)}
+        {currentType && (
+          <>
+            <Link
+              to={allResultsPath(searchParams)}
+              className="inline-block text-sm underline"
             >
-              <kbd className="min-w-3 text-center font-mono text-[10px] leading-none text-muted-foreground">
-                {index + 1}
-              </kbd>
-              {labels[type]}
-            </Button>
-          ))}
-        </div>
+              すべての検索結果へ
+            </Link>
+            <div
+              className="flex items-center justify-center gap-1"
+              role="tablist"
+              aria-label="検索対象"
+            >
+              {searchTypes.map((type, index) => (
+                <Button
+                  key={type}
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  role="tab"
+                  aria-label={labels[type]}
+                  title={`Ctrl+${index + 1}`}
+                  className={`h-8 gap-1.5 rounded-md px-2 text-xs transition-all ${
+                    currentType === type
+                      ? `bg-accent font-medium ring-1 ring-inset ring-foreground/70 ${activeTypeStyles[type]}`
+                      : "text-muted-foreground opacity-55"
+                  }`}
+                  aria-selected={currentType === type}
+                  onClick={() => selectType(type)}
+                >
+                  <kbd className="min-w-3 text-center font-mono text-[10px] leading-none text-muted-foreground">
+                    {index + 1}
+                  </kbd>
+                  {labels[type]}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-function parseSearchType(value: string | null): SearchType {
+function parseSearchType(value: string | null): SearchType | undefined {
   return searchTypes.includes(value as SearchType)
     ? (value as SearchType)
-    : "knowledge";
+    : undefined;
+}
+
+function allResultsPath(params: URLSearchParams): string {
+  const next = new URLSearchParams(params);
+  next.delete("type");
+  next.delete("types");
+  next.delete("page");
+  return `/search?${next}`;
 }

@@ -66,25 +66,7 @@ export default function ArticleSearch({ query }: { query: string }) {
       {!loading && !error && result && (
         <>
           {result.data.length === 0 && <p>該当する公開記事はありません。</p>}
-          <ul className="space-y-3">
-            {result.data.map((article) => (
-              <li key={article.uid} className="rounded-lg border p-4">
-                <Link
-                  data-hotkey-item
-                  to={publicArticlePath(article.uid)}
-                  className="break-words text-lg font-semibold underline"
-                >
-                  {article.title}
-                </Link>
-                <div className="mt-2 flex flex-wrap gap-3 text-sm text-muted-foreground">
-                  <span>{article.author_name}</span>
-                  <time>
-                    {new Date(article.published_at).toLocaleDateString("ja-JP")}
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ArticleSearchResults items={result.data} />
           <nav aria-label="記事のページ" className="flex items-center gap-3">
             <Button
               variant="outline"
@@ -105,5 +87,31 @@ export default function ArticleSearch({ query }: { query: string }) {
         </>
       )}
     </section>
+  );
+}
+
+export function ArticleSearchResults({
+  items,
+}: { items: PublicArticleSummary[] }) {
+  return (
+    <ul className="space-y-3">
+      {items.map((article) => (
+        <li key={article.uid} className="rounded-lg border p-4">
+          <Link
+            data-hotkey-item
+            to={publicArticlePath(article.uid)}
+            className="break-words text-lg font-semibold underline"
+          >
+            {article.title}
+          </Link>
+          <div className="mt-2 flex flex-wrap gap-3 text-sm text-muted-foreground">
+            <span>{article.author_name}</span>
+            <time>
+              {new Date(article.published_at).toLocaleDateString("ja-JP")}
+            </time>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -5,7 +5,7 @@ import QuizAttempt from "~/features/quiz/QuizAttempt";
 import QuizPrompt from "~/features/quiz/QuizPrompt";
 import type { ReadableQuiz } from "~/features/quiz/api";
 
-type Item = {
+export type QuizSearchItem = {
   quiz: ReadableQuiz;
   target_score: number;
   resource_id: string;
@@ -15,27 +15,32 @@ type Item = {
 };
 const api = import.meta.env.VITE_API_BASE_URL ?? "https://knowde.onrender.com";
 
+export async function searchQuizzes(
+  query: string,
+  page: number,
+  size: number,
+  signal: AbortSignal,
+): Promise<{ data: QuizSearchItem[]; total: number }> {
+  const response = await fetch(
+    `${api}/quiz/search?${new URLSearchParams({ q: query, page: String(page), size: String(size) })}`,
+    { signal, credentials: "include" },
+  );
+  if (!response.ok) throw new Error("クイズを取得できませんでした。");
+  return response.json();
+}
+
 export default function QuizSearch({ query }: { query: string }) {
-  const { isAuthenticated } = useAuth();
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<QuizSearchItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
-  const [expanded, setExpanded] = useState<string>();
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(undefined);
-    fetch(
-      `${api}/quiz/search?${new URLSearchParams({ q: query, page: String(page), size: "20" })}`,
-      { signal: controller.signal, credentials: "include" },
-    )
-      .then(async (response) => {
-        if (!response.ok) throw new Error("クイズを取得できませんでした。");
-        return (await response.json()) as { data: Item[]; total: number };
-      })
+    searchQuizzes(query, page, 20, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
           setItems((previous) =>
@@ -74,6 +79,31 @@ export default function QuizSearch({ query }: { query: string }) {
       <p className="mb-2 text-xs text-muted-foreground">
         対象単文のスコアが高い順 · {total}件
       </p>
+      <QuizSearchResults items={items} />
+      {error && <p role="alert">{error}</p>}
+      {loading && <output>読み込み中…</output>}
+      {!loading && !error && total === 0 && (
+        <p>クイズが見つかりませんでした。</p>
+      )}
+      <div ref={sentinel} />
+      {!loading && !error && items.length < total && (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => setPage((previous) => previous + 1)}
+        >
+          もっと表示
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function QuizSearchResults({ items }: { items: QuizSearchItem[] }) {
+  const { isAuthenticated } = useAuth();
+  const [expanded, setExpanded] = useState<string>();
+  return (
+    <>
       {items.map((item) => (
         <article
           key={item.quiz.quiz_id}
@@ -134,21 +164,6 @@ export default function QuizSearch({ query }: { query: string }) {
             ))}
         </article>
       ))}
-      {error && <p role="alert">{error}</p>}
-      {loading && <output>読み込み中…</output>}
-      {!loading && !error && total === 0 && (
-        <p>クイズが見つかりませんでした。</p>
-      )}
-      <div ref={sentinel} />
-      {!loading && !error && items.length < total && (
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => setPage((previous) => previous + 1)}
-        >
-          もっと表示
-        </button>
-      )}
-    </div>
+    </>
   );
 }
