@@ -8,7 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import ArticleTextEditor from "./ArticleTextEditor";
-import { type ArticleSource, articleRequest } from "./api";
+import { type ArticleImport, type ArticleSource, articleRequest } from "./api";
 
 vi.mock("./api", async (original) => ({
   ...(await original<typeof import("./api")>()),
@@ -44,6 +44,7 @@ const source: ArticleSource = {
 function Editor() {
   const [text, setText] = useState("");
   const [sources, setSources] = useState<ArticleSource[]>([]);
+  const [imports, setImports] = useState<ArticleImport[]>([]);
   return (
     <>
       <ArticleTextEditor
@@ -51,8 +52,11 @@ function Editor() {
         sources={sources}
         onChange={setText}
         onSourcesChange={setSources}
+        imports={imports}
+        onImportsChange={setImports}
       />
       <output aria-label="資料">{JSON.stringify(sources)}</output>
+      <output aria-label="import">{JSON.stringify(imports)}</output>
     </>
   );
 }
@@ -76,7 +80,9 @@ it("does not search ordinary typing, debounces a brace query and selects the pre
   expect(screen.getByText("一冊目")).toBeVisible();
   expect(screen.getByText("二冊目")).toBeVisible();
   await user.keyboard("{ArrowDown}{Enter}");
-  await waitFor(() => expect(input).toHaveValue("考察 {概念}"));
+  await waitFor(() =>
+    expect(input).toHaveValue('@import "二冊目" as A\n考察 {A.概念}'),
+  );
   expect(request).toHaveBeenLastCalledWith(
     "/sources",
     "POST",
@@ -94,7 +100,9 @@ it("inserts a clicked option without losing the textarea focus", async () => {
   await user.type(input, "{{概");
   const options = await screen.findAllByRole("option");
   await user.click(options[1]);
-  await waitFor(() => expect(input).toHaveValue("{概念}"));
+  await waitFor(() =>
+    expect(input).toHaveValue('@import "二冊目" as A\n{A.概念}'),
+  );
 });
 
 it("does not query or accept Enter while composing Japanese", async () => {

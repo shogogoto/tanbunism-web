@@ -13,6 +13,40 @@ const article: Article = {
   updated: 0,
 };
 
+it("shows the exact imported definition and source before confirmation", async () => {
+  const user = userEvent.setup();
+  render(
+    <ArticlePublication
+      article={{
+        ...article,
+        imports: [
+          {
+            alias: "A",
+            resource_id: "private-resource",
+            resource_name: "出典の本",
+            definitions: [
+              {
+                name: "概念",
+                sentence_id: "private-sentence",
+                text: "公開確認する定義",
+              },
+            ],
+          },
+        ],
+      }}
+      dirty={false}
+      busy={false}
+      onChange={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "公開する" }));
+  expect(
+    screen.getByRole("region", { name: "参照した用語" }),
+  ).toHaveTextContent("A.概念");
+  expect(screen.getByText("公開確認する定義")).toBeVisible();
+  expect(screen.getByText(/出典の本/)).toBeVisible();
+});
+
 it("requires confirmation and previews exactly the saved title and body", async () => {
   const change = vi.fn().mockResolvedValue(undefined);
   const user = userEvent.setup();

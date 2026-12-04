@@ -11,6 +11,22 @@ export type ArticleTermCandidate = {
   resource_id: string;
   resource_name: string;
 };
+export type ArticleImportRef = { alias: string; resource_id: string };
+export type ImportedDefinition = {
+  name: string;
+  sentence_id: string;
+  text: string;
+};
+export type ArticleImport = ArticleImportRef & {
+  resource_name: string;
+  definitions: ImportedDefinition[];
+};
+export type PublicDefinition = {
+  alias: string;
+  name: string;
+  text: string;
+  resource_name: string;
+};
 export type ArticleSource = ArticleSourceRef & {
   title: string;
   text: string;
@@ -30,6 +46,7 @@ export type ArticleSummary = {
 export type Article = ArticleSummary & {
   text: string;
   sources: ArticleSource[];
+  imports?: ArticleImport[];
 };
 export type PublicArticleSummary = {
   uid: string;
@@ -38,7 +55,23 @@ export type PublicArticleSummary = {
   author_name: string;
   author_username: string | null;
 };
-export type PublicArticle = PublicArticleSummary & { text: string };
+export type PublicArticle = PublicArticleSummary & {
+  text: string;
+  definitions?: PublicDefinition[];
+};
+
+export function importedDefinitions(
+  imports: ArticleImport[] = [],
+): PublicDefinition[] {
+  return imports.flatMap((item) =>
+    item.definitions.map(({ name, text }) => ({
+      alias: item.alias,
+      name,
+      text,
+      resource_name: item.resource_name,
+    })),
+  );
+}
 
 export function publicArticlePath(uid: string): string {
   return `/articles/${encodeURIComponent(uid)}`;
@@ -47,6 +80,7 @@ export type ArticleDraft = {
   title: string;
   text: string;
   sources: ArticleSourceRef[];
+  imports: ArticleImportRef[];
 };
 export type ArticleAnalysis = {
   diagnostics: {
@@ -93,10 +127,12 @@ export function articleDraft(
   title: string,
   text: string,
   sources: ArticleSourceRef[],
+  imports: ArticleImportRef[] = [],
 ): ArticleDraft {
   return {
     title,
     text,
     sources: sources.map(({ kind, uid }) => ({ kind, uid })),
+    imports: imports.map(({ alias, resource_id }) => ({ alias, resource_id })),
   };
 }

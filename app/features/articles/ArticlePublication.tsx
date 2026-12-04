@@ -10,7 +10,7 @@ import {
 } from "~/shared/components/ui/alert-dialog";
 import { Button } from "~/shared/components/ui/button";
 import ArticleContent from "./ArticleContent";
-import { type Article, publicArticlePath } from "./api";
+import { type Article, importedDefinitions, publicArticlePath } from "./api";
 
 export default function ArticlePublication({
   article,
@@ -81,13 +81,17 @@ export default function ArticlePublication({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === "publish"
-                ? "タイトル・本文と公開プロフィールを誰でも閲覧でき、検索エンジンの対象になります。参考資料は公開されません。本文に引用した内容も確認してください。"
+                ? "タイトル・本文と公開プロフィールを誰でも閲覧でき、検索エンジンの対象になります。下に表示したimportの参照定義も公開します。他の参考資料やResource全体は公開しません。"
                 : "公開URLから読めなくなります。下書きは残ります。検索結果や第三者が保存した内容はすぐには消えない場合があります。"}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {confirm === "publish" && article && (
             <div className="max-h-[45dvh] overflow-auto rounded-md border p-4">
-              <ArticleContent title={article.title} text={article.text} />
+              <ArticleContent
+                title={article.title}
+                text={article.text}
+                definitions={importedDefinitions(article.imports)}
+              />
             </div>
           )}
           <AlertDialogFooter>

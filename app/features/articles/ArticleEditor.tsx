@@ -108,6 +108,8 @@ export default function ArticleEditor({
         <div className="min-w-0">
           <div className="min-w-0 space-y-3">
             <ArticleTextEditor
+              imports={draft.imports}
+              onImportsChange={draft.setImports}
               disabled={draft.busy}
               text={draft.text}
               sources={draft.sources}
@@ -116,10 +118,15 @@ export default function ArticleEditor({
             />
             <p className="text-xs text-muted-foreground">
               {
-                "{用語名 で補完できます。定義と出典は参考資料へ追加します。@importによる名前空間参照はまだ未対応です。"
+                "{用語名 で補完できます。ResourceをA・B・C…の別名で自動importし、{A.用語}で参照します。"
               }
             </p>
-            <ArticleAnalysis title={draft.title} text={draft.text} />
+            <ArticleAnalysis
+              title={draft.title}
+              text={draft.text}
+              imports={draft.imports}
+              articleId={draft.stored?.uid}
+            />
           </div>
         </div>
       </fieldset>

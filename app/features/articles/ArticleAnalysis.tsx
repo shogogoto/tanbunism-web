@@ -1,11 +1,25 @@
 import { useEffect, useState } from "react";
-import { type ArticleAnalysis as Analysis, articleRequest } from "./api";
+import {
+  type ArticleAnalysis as Analysis,
+  type ArticleImport,
+  articleRequest,
+} from "./api";
 
 export default function ArticleAnalysis({
   title,
   text,
-}: { title: string; text: string }) {
-  const key = JSON.stringify([title, text]);
+  imports = [],
+  articleId,
+}: {
+  title: string;
+  text: string;
+  imports?: ArticleImport[];
+  articleId?: string;
+}) {
+  const refs = JSON.stringify(
+    imports.map(({ alias, resource_id }) => ({ alias, resource_id })),
+  );
+  const key = JSON.stringify([title, text, refs, articleId]);
   const [result, setResult] = useState<{
     key: string;
     data?: Analysis;
@@ -19,7 +33,13 @@ export default function ArticleAnalysis({
         const data = await articleRequest<Analysis>(
           "/analysis",
           "POST",
-          { title, text, sources: [] },
+          {
+            title,
+            text,
+            sources: [],
+            imports: JSON.parse(refs),
+            ...(articleId ? { article_id: articleId } : {}),
+          },
           controller.signal,
         );
         if (!controller.signal.aborted) setResult({ key, data });
@@ -36,7 +56,7 @@ export default function ArticleAnalysis({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [key, title, text]);
+  }, [key, title, text, refs, articleId]);
   if (!text.trim()) return null;
   const current = result?.key === key ? result : undefined;
   return (
@@ -63,7 +83,7 @@ export default function ArticleAnalysis({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            引用資料とは別に本文だけを検査します。書きかけでも保存できます。
+            本文と明示的にimportした用語を検査します。書きかけでも保存できます。
           </p>
         </>
       )}

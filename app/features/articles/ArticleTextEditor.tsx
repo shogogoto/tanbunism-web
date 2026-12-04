@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import { Label } from "~/shared/components/ui/label";
 import { Textarea } from "~/shared/components/ui/textarea";
-import type { ArticleSource } from "./api";
+import type { ArticleImport, ArticleSource } from "./api";
 import { useTermCompletion } from "./useTermCompletion";
 
 export default function ArticleTextEditor({
@@ -9,12 +9,16 @@ export default function ArticleTextEditor({
   sources,
   onChange,
   onSourcesChange,
+  imports = [],
+  onImportsChange,
   disabled = false,
 }: {
   text: string;
   sources: ArticleSource[];
   onChange: (text: string) => void;
   onSourcesChange: (sources: ArticleSource[]) => void;
+  imports?: ArticleImport[];
+  onImportsChange?: (imports: ArticleImport[]) => void;
   disabled?: boolean;
 }) {
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -22,13 +26,18 @@ export default function ArticleTextEditor({
   const completion = useTermCompletion({
     text,
     sources,
+    imports,
     disabled,
-    onInsert: (next, refs, cursor) => {
+    onInsert: (next, refs, cursor, bindings) => {
       onChange(next);
       onSourcesChange(refs);
+      onImportsChange?.(bindings);
       requestAnimationFrame(() => {
         // Do not steal focus if the user has already opened a panel or another input.
-        if (textarea.current === document.activeElement)
+        if (
+          textarea.current === document.activeElement &&
+          textarea.current?.value === next
+        )
           textarea.current?.setSelectionRange(cursor, cursor);
       });
     },

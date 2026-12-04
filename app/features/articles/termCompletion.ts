@@ -8,6 +8,13 @@ export function termContext(
 ): TermContext | undefined {
   if (start !== end) return;
   const prefix = text.slice(0, start);
+  if (
+    prefix
+      .slice(prefix.lastIndexOf("\n") + 1)
+      .trimStart()
+      .startsWith("@import")
+  )
+    return;
   const match = /\{([^{}\n\r`]{0,128})$/.exec(prefix);
   if (!match) return;
   // A nested or escaped brace is not a request for completion.

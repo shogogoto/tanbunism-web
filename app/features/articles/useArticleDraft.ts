@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   type Article,
+  type ArticleImport,
   type ArticleSource,
   articleDraft,
   articleRequest,
@@ -19,14 +20,22 @@ export function useArticleDraft(
     initial?.sources ?? [],
   );
   const [stored, setStored] = useState(initial);
+  const [imports, setImports] = useState<ArticleImport[]>(
+    initial?.imports ?? [],
+  );
   const [baseline, setBaseline] = useState(
     initial
       ? JSON.stringify(
-          articleDraft(initial.title, initial.text, initial.sources),
+          articleDraft(
+            initial.title,
+            initial.text,
+            initial.sources,
+            initial.imports,
+          ),
         )
       : "",
   );
-  const draft = articleDraft(title, text, sources);
+  const draft = articleDraft(title, text, sources, imports);
   const key = JSON.stringify(draft);
   const dirty = key !== baseline;
   const lock = useRef(false);
@@ -71,8 +80,11 @@ export function useArticleDraft(
       setTitle(saved.title);
       setText(saved.text);
       setSources(saved.sources);
+      setImports(saved.imports ?? []);
       setBaseline(
-        JSON.stringify(articleDraft(saved.title, saved.text, saved.sources)),
+        JSON.stringify(
+          articleDraft(saved.title, saved.text, saved.sources, saved.imports),
+        ),
       );
       toast.success("Articleを保存しました");
       onSaved(saved);
@@ -120,6 +132,9 @@ export function useArticleDraft(
       const saved = publish
         ? await articleRequest<Article>(path, "POST", {
             revision: stored.revision,
+            ...(stored.imports?.some((item) => item.definitions.length)
+              ? { include_imported_definitions: true }
+              : {}),
           })
         : await articleRequest<Article>(
             `${path}?revision=${stored.revision}`,
@@ -149,6 +164,8 @@ export function useArticleDraft(
     text,
     setText,
     sources,
+    imports,
+    setImports,
     setSources,
     stored,
     dirty,

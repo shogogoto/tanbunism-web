@@ -28,7 +28,11 @@ export default function PublicArticleView({
           })}
         </time>
       </div>
-      <ArticleContent title={article.title} text={article.text} />
+      <ArticleContent
+        title={article.title}
+        text={article.text}
+        definitions={article.definitions}
+      />
     </main>
   );
 }

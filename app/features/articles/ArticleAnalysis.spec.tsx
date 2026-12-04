@@ -6,6 +6,39 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("passes explicit alias-to-ID bindings and the saved article ID to analysis", async () => {
+  vi.useFakeTimers();
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        diagnostics: [],
+        statistics: { term_count: 1, relation_count: 1 },
+      }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  render(
+    <ArticleAnalysis
+      title="題"
+      text={'@import "本" as A\n{A.概念}'}
+      articleId="article"
+      imports={[
+        {
+          alias: "A",
+          resource_id: "resource",
+          resource_name: "本",
+          definitions: [],
+        },
+      ]}
+    />,
+  );
+  await act(async () => vi.advanceTimersByTime(400));
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({
+    imports: [{ alias: "A", resource_id: "resource" }],
+    article_id: "article",
+  });
+});
+
 it("debounces and ignores stale analysis after a newer draft or unmount", async () => {
   vi.useFakeTimers();
   let resolve: (response: Response) => void = () => {};

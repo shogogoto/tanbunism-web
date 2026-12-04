@@ -1,23 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  type ArticleImport,
   type ArticleSource,
   type ArticleTermCandidate,
   articleRequest,
   sourceKey,
 } from "./api";
-import { insertTerm, termContext } from "./termCompletion";
+import { completeImportedTerm } from "./articleImports";
+import { termContext } from "./termCompletion";
 
 /** Only a brace triggers lookup; state, cache and in-flight work belong to this editor. */
 export function useTermCompletion({
   text,
   sources,
+  imports = [],
   onInsert,
   disabled = false,
 }: {
   text: string;
   sources: ArticleSource[];
+  imports?: ArticleImport[];
   disabled?: boolean;
-  onInsert: (text: string, sources: ArticleSource[], cursor: number) => void;
+  onInsert: (
+    text: string,
+    sources: ArticleSource[],
+    cursor: number,
+    imports: ArticleImport[],
+  ) => void;
 }) {
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [composing, setComposing] = useState(false);
@@ -42,10 +51,16 @@ export function useTermCompletion({
     ? JSON.stringify([text, context.start, context.end])
     : undefined;
   const open = key !== undefined && key !== dismissed;
-  const query = open ? context?.query : undefined;
-  const current = result?.query === query ? result : undefined;
-  const latest = useRef({ text, sources, key, open });
-  latest.current = { text, sources, key, open };
+  const typed = open ? context?.query : undefined;
+  const qualifier = /^([A-Z]+)\.(.*)$/.exec(typed ?? "");
+  const scoped = qualifier
+    ? imports.find((item) => item.alias === qualifier[1])?.resource_id
+    : undefined;
+  const query = scoped && qualifier ? qualifier[2] : typed;
+  const requestKey = JSON.stringify([query, scoped]);
+  const current = result?.query === requestKey ? result : undefined;
+  const latest = useRef({ text, sources, imports, key, open });
+  latest.current = { text, sources, imports, key, open };
   useEffect(() => {
     setDismissed((previous) => (previous !== key ? undefined : previous));
   }, [key]);
@@ -62,14 +77,14 @@ export function useTermCompletion({
     if (!query) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const cached = cache.current.get(query);
+      const cached = cache.current.get(requestKey);
       if (cached) {
-        setResult({ query, rows: cached });
+        setResult({ query: requestKey, rows: cached });
         return;
       }
       try {
         const rows = await articleRequest<ArticleTermCandidate[]>(
-          `/terms?q=${encodeURIComponent(query)}&limit=12`,
+          `/terms?q=${encodeURIComponent(query)}&limit=12${scoped ? `&resource_id=${encodeURIComponent(scoped)}` : ""}`,
           "GET",
           undefined,
           controller.signal,
@@ -77,12 +92,12 @@ export function useTermCompletion({
         if (controller.signal.aborted) return;
         if (cache.current.size >= 40)
           cache.current.delete(cache.current.keys().next().value ?? "");
-        cache.current.set(query, rows);
-        setResult({ query, rows });
+        cache.current.set(requestKey, rows);
+        setResult({ query: requestKey, rows });
       } catch (cause) {
         if (!controller.signal.aborted)
           setResult({
-            query,
+            query: requestKey,
             rows: [],
             error:
               cause instanceof Error
@@ -95,7 +110,7 @@ export function useTermCompletion({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, scoped, requestKey]);
   async function choose(candidate: ArticleTermCandidate | undefined) {
     if (
       !candidate ||
@@ -136,7 +151,12 @@ export function useTermCompletion({
         latest.current.text !== captured.text
       )
         return;
-      const next = insertTerm(text, context, candidate.name);
+      const next = completeImportedTerm(
+        text,
+        context,
+        candidate,
+        latest.current.imports,
+      );
       if (next.text.length > 100000) {
         setApplyError("本文は10万文字までです。");
         return;
@@ -155,6 +175,7 @@ export function useTermCompletion({
           ? allSources
           : [...allSources, source],
         next.cursor,
+        next.imports,
       );
       setDismissed(captured.key);
     } catch (cause) {
