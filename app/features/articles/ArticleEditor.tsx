@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useBlocker } from "react-router";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,28 +19,33 @@ import ArticleTextEditor from "./ArticleTextEditor";
 import type { Article } from "./api";
 import { useArticleDraft } from "./useArticleDraft";
 
+export type ArticleEditorState = {
+  dirty: boolean;
+  busy: boolean;
+  savedId?: string;
+};
+
 export default function ArticleEditor({
   initial,
   onSaved,
   onDeleted,
-  onClose,
+  onStateChange,
 }: {
   initial?: Article;
   onSaved: (article: Article) => void;
   onDeleted: () => void;
-  onClose: () => void;
+  onStateChange: (state: ArticleEditorState) => void;
 }) {
   const draft = useArticleDraft(initial, onSaved, onDeleted);
-  const [confirm, setConfirm] = useState<"delete" | "close">();
+  const [confirm, setConfirm] = useState<"delete">();
   const blocker = useBlocker(draft.dirty || draft.busy);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(draft.text);
-      toast.success("本文をコピーしました");
-    } catch {
-      toast.error("コピーできませんでした。本文を選択してコピーしてください。");
-    }
-  }
+  useEffect(() => {
+    onStateChange({
+      dirty: draft.dirty,
+      busy: draft.busy,
+      savedId: draft.stored?.uid,
+    });
+  }, [draft.dirty, draft.busy, draft.stored?.uid, onStateChange]);
   return (
     <section
       aria-label="Articleの編集"
@@ -75,19 +79,6 @@ export default function ArticleEditor({
             onClick={() => void draft.save()}
           >
             {draft.busy ? "保存中…" : "下書きを保存"}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={!draft.text}
-            onClick={() => void copy()}
-          >
-            本文をコピー
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => (draft.dirty ? setConfirm("close") : onClose())}
-          >
-            閉じる
           </Button>
           <ArticleSources
             sources={draft.sources}
@@ -160,7 +151,6 @@ export default function ArticleEditor({
               onClick={() => {
                 if (confirm === "delete") void draft.remove();
                 else if (blocker.state === "blocked") blocker.proceed();
-                else onClose();
                 setConfirm(undefined);
               }}
             >

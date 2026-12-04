@@ -148,6 +148,35 @@ function renderSearch(initialEntry = "/search?q=数学") {
 }
 
 describe("統合検索", () => {
+  it("公開記事のタブを選ぶと専用APIを使い、本文へのリンクを表示する", async () => {
+    server.use(
+      http.get("*/articles/public/search", ({ request }) => {
+        requestedTypes.push("article");
+        expect(new URL(request.url).searchParams.get("q")).toBe("数学");
+        return HttpResponse.json({
+          data: [
+            {
+              uid: "published",
+              title: "数学の考察",
+              author_name: "著者",
+              published_at: 1000,
+            },
+          ],
+          has_more: false,
+        });
+      }),
+    );
+    renderSearch();
+    await userEvent.setup().click(screen.getByRole("tab", { name: "記事" }));
+    expect(
+      await screen.findByRole("link", { name: "数学の考察" }),
+    ).toHaveAttribute("href", "/articles/published");
+    expect(screen.getByRole("tab", { name: "記事" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(requestedTypes).toContain("article");
+  });
   it("旧算出方法のユーザーLvキャッシュを表示しない", async () => {
     await genericCache.set(
       createCacheKey("unified-search-user", {

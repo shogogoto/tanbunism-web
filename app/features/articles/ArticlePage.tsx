@@ -3,10 +3,19 @@ import { useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
 import { useAuth } from "~/features/auth/AuthProvider";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "~/shared/components/ui/alert-dialog";
 import { Button } from "~/shared/components/ui/button";
 import { Input } from "~/shared/components/ui/input";
 import { matchesSearchText } from "~/shared/lib/searchText";
-import ArticleEditor from "./ArticleEditor";
+import ArticleEditor, { type ArticleEditorState } from "./ArticleEditor";
 import { type Article, type ArticleSummary, articleRequest } from "./api";
 
 export default function ArticlePage() {
@@ -19,6 +28,30 @@ function AccountArticles({ userId }: { userId: string }) {
   const [selected, setSelected] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [editorState, setEditorState] = useState<ArticleEditorState>({
+    dirty: false,
+    busy: false,
+  });
+  const [newGeneration, setNewGeneration] = useState(0);
+  const [pending, setPending] = useState<string>();
+  function switchTo(target: string) {
+    setEditorState({ dirty: false, busy: false });
+    setCreating(target === "new");
+    setSelected(target === "new" ? undefined : target);
+    setEditing(target !== "new");
+    if (target === "new") setNewGeneration((value) => value + 1);
+    setPending(undefined);
+  }
+  function requestSwitch(target: string) {
+    if (
+      editorState.busy ||
+      (target !== "new" &&
+        (target === selected || target === editorState.savedId))
+    )
+      return;
+    if (editorState.dirty) setPending(target);
+    else switchTo(target);
+  }
   const list = useSWR(
     ["articles", userId],
     () => articleRequest<ArticleSummary[]>(),
@@ -38,6 +71,7 @@ function AccountArticles({ userId }: { userId: string }) {
     matchesSearchText(item.title, query),
   );
   function close() {
+    setEditorState({ dirty: false, busy: false });
     setCreating(false);
     setEditing(false);
     setSelected(undefined);
@@ -54,11 +88,8 @@ function AccountArticles({ userId }: { userId: string }) {
             <Link to="/articles/public">公開記事を読む</Link>
           </Button>
           <Button
-            disabled={editing || creating}
-            onClick={() => {
-              setSelected(undefined);
-              setCreating(true);
-            }}
+            disabled={editorState.busy}
+            onClick={() => requestSwitch("new")}
           >
             <Plus className="size-4" />
             新しいArticle
@@ -89,13 +120,14 @@ function AccountArticles({ userId }: { userId: string }) {
             {visible.map((item) => (
               <li key={item.uid}>
                 <Button
-                  variant={selected === item.uid ? "secondary" : "outline"}
+                  variant={
+                    selected === item.uid || editorState.savedId === item.uid
+                      ? "secondary"
+                      : "outline"
+                  }
                   className="h-auto w-full flex-col items-start whitespace-normal p-3 text-left"
-                  disabled={editing || creating}
-                  onClick={() => {
-                    setSelected(item.uid);
-                    setEditing(true);
-                  }}
+                  disabled={editorState.busy}
+                  onClick={() => requestSwitch(item.uid)}
                 >
                   <span className="break-words">{item.title}</span>
                   {item.published_at && (
@@ -123,16 +155,16 @@ function AccountArticles({ userId }: { userId: string }) {
           {detail.error && !creating && (
             <div role="alert">
               下書きを取得できませんでした。
-              <Button variant="ghost" onClick={close}>
-                閉じる
+              <Button variant="ghost" onClick={() => void detail.mutate()}>
+                再読み込み
               </Button>
             </div>
           )}
           {(creating || (editing && detail.data?.uid === selected)) && (
             <ArticleEditor
-              key={`${userId}:${creating ? "new" : selected}`}
+              key={`${userId}:${creating ? `new-${newGeneration}` : selected}`}
               initial={creating ? undefined : detail.data}
-              onClose={close}
+              onStateChange={setEditorState}
               onDeleted={() => {
                 close();
                 void list.mutate();
@@ -150,6 +182,34 @@ function AccountArticles({ userId }: { userId: string }) {
           )}
         </div>
       </div>
+      <AlertDialog
+        open={pending !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setPending(undefined);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              未保存の変更を破棄して切り替えますか？
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              保存していない文章や素材の変更は失われます。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>戻る</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (pending) switchTo(pending);
+              }}
+            >
+              破棄して切り替え
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

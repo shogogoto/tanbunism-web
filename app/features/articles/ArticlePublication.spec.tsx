@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import ArticlePublication from "./ArticlePublication";
 import type { Article } from "./api";
 
@@ -16,35 +17,40 @@ const article: Article = {
 it("shows the exact imported definition and source before confirmation", async () => {
   const user = userEvent.setup();
   render(
-    <ArticlePublication
-      article={{
-        ...article,
-        imports: [
-          {
-            alias: "A",
-            resource_id: "private-resource",
-            resource_name: "出典の本",
-            definitions: [
-              {
-                name: "概念",
-                sentence_id: "private-sentence",
-                text: "公開確認する定義",
-              },
-            ],
-          },
-        ],
-      }}
-      dirty={false}
-      busy={false}
-      onChange={vi.fn()}
-    />,
+    <MemoryRouter>
+      <ArticlePublication
+        article={{
+          ...article,
+          imports: [
+            {
+              alias: "A",
+              resource_id: "private-resource",
+              resource_name: "出典の本",
+              definitions: [
+                {
+                  name: "概念",
+                  sentence_id: "private-sentence",
+                  text: "公開確認する定義",
+                },
+              ],
+            },
+          ],
+        }}
+        dirty={false}
+        busy={false}
+        onChange={vi.fn()}
+      />
+    </MemoryRouter>,
   );
   await user.click(screen.getByRole("button", { name: "公開する" }));
   expect(
     screen.getByRole("region", { name: "参照した用語" }),
   ).toHaveTextContent("A.概念");
   expect(screen.getByText("公開確認する定義")).toBeVisible();
-  expect(screen.getByText(/出典の本/)).toBeVisible();
+  expect(screen.getByRole("link", { name: "A: 出典の本" })).toHaveAttribute(
+    "href",
+    "/resource/private-resource",
+  );
 });
 
 it("requires confirmation and previews exactly the saved title and body", async () => {
@@ -92,7 +98,7 @@ it("blocks publishing unsaved content but still allows withdrawing an existing p
   expect(change).toHaveBeenCalledExactlyOnceWith(false);
 });
 
-it("only offers a new publication when the saved revision differs from the published one", () => {
+it("allows explicitly refreshing publication metadata even for an unchanged saved revision", () => {
   const props = { dirty: false, busy: false, onChange: vi.fn() };
   const view = render(
     <ArticlePublication
@@ -100,7 +106,7 @@ it("only offers a new publication when the saved revision differs from the publi
       article={{ ...article, published_at: 1000, published_revision: 1 }}
     />,
   );
-  expect(screen.getByRole("button", { name: "公開内容を更新" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "公開内容を更新" })).toBeEnabled();
   view.rerender(
     <ArticlePublication
       {...props}

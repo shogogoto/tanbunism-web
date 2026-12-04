@@ -5,7 +5,7 @@
 
 - `ArticlePage`: 本人の一覧と選択、取得済みスナップショット。
 - `useArticleDraft`: 未保存の草稿、明示的な保存・削除、応答消失後の同一要求ID。
-- `ArticleEditor`: 入力と確認。編集中は一覧の切替を止め、閉じる・ページ移動で破棄確認。
+- `ArticleEditor`: 入力・保存・削除とページ移動の破棄確認。`ArticlePage`へdirty/busyを通知し、一覧から直接下書きを切り替える。未保存時だけ破棄確認し、保存中は切り替えない。
 - `ArticleSources`: 既存の切り抜き・ブックマークから取得する素材選択。
 - `ArticleTextEditor`・`useTermCompletion`・`termCompletion`: 本文入力、補完の通信と選択、純粋な置換範囲の計算。
 - `ArticleAnalysis`: 400ms後に本文だけを検査。旧応答を無視し、変更・終了で要求を中止。
@@ -56,10 +56,15 @@ SNSはまだ提供しない。名前空間参照はArticle専用の`@import`で�
 著者を最初のHTMLに描画する。SSR全体をClientOnlyやAuthGuardで囲まない。
 canonical・description・OGPを記事ごとに返す。404/422は404、API障害は503とし、
 エラー画面にはnoindexを付ける。非公開への変更をCDNへ残さないためHTMLもno-store。
-`ArticleContent`は公開確認と閲覧で共用し、本文はReactのテキストとして表示する。
-HTMLとして解釈しない。未ログインのPC・スマホメニューから公開一覧へ移動できる。
+`ArticleContent`は公開確認と閲覧で共用し、`react-markdown`と`remark-gfm`でMarkdownを描画する。
+HTMLは`skipHtml`で除外し、標準の安全なURL変換を維持する。MDXや任意HTMLは実行しない。
+`articlePresentation`はコード例以外のimport宣言を本文から除き、公開時に固定した参照先ID・名前を上部のResourceリンク付きバッジへ表示する。
+既存の公開記事は「公開内容を更新」で参照リンクも公開版へ追加できる。
+未ログインのPC・スマホメニューから公開一覧へ移動できる。
 
-検索結果への掲載・削除は即時でも保証でもない。サイトマップ・構造化データ・
-Markdownの装飾表示は今回の範囲外。
+検索結果への掲載・削除は即時でも保証でもない。サイトマップ・構造化データは今回の範囲外。
+
+統合検索の「記事」タブは`ArticleSearch`から公開記事のタイトル・本文を検索する。
+検索語変更・終了時に古い要求を中止する。取り下げ記事を永続キャッシュへ残さず、検索APIを毎回読む。
 
 検証: `npm test -- app/features/articles`

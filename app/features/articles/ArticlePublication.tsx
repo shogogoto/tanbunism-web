@@ -33,7 +33,7 @@ export default function ArticlePublication({
         <span className="text-sm">{published ? "公開中" : "非公開"}</span>
         <Button
           variant="outline"
-          disabled={busy || dirty || !article?.text.trim() || current}
+          disabled={busy || dirty || !article?.text.trim()}
           onClick={() => setConfirm("publish")}
         >
           {published ? "公開内容を更新" : "公開する"}
@@ -91,6 +91,7 @@ export default function ArticlePublication({
                 title={article.title}
                 text={article.text}
                 definitions={importedDefinitions(article.imports)}
+                imports={article.imports}
               />
             </div>
           )}

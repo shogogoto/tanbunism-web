@@ -57,8 +57,11 @@ export type PublicArticleSummary = {
 };
 export type PublicArticle = PublicArticleSummary & {
   text: string;
+  imports?: PublicImport[];
   definitions?: PublicDefinition[];
 };
+
+export type PublicImport = ArticleImportRef & { resource_name: string };
 
 export function importedDefinitions(
   imports: ArticleImport[] = [],

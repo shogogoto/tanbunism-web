@@ -18,6 +18,7 @@ const labels: Record<SearchType, string> = {
   resource: "リソース",
   user: "ユーザー",
   quiz: "クイズ",
+  article: "記事",
 };
 
 const activeTypeStyles: Record<SearchType, string> = {
@@ -27,6 +28,7 @@ const activeTypeStyles: Record<SearchType, string> = {
     "text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300",
   user: "text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300",
   quiz: "text-emerald-600 dark:text-emerald-400",
+  article: "text-rose-600 dark:text-rose-400",
 };
 
 export default function SearchHeaderControls() {
@@ -96,12 +98,12 @@ export default function SearchHeaderControls() {
             data-global-search-input
             value={draftQuery}
             onChange={(event) => setDraftQuery(event.target.value)}
-            placeholder="知識、リソース、ユーザー、クイズを検索"
+            placeholder="知識、リソース、ユーザー、クイズ、記事を検索"
             aria-label="検索"
             className="pl-10 pr-12"
           />
           <div className="absolute right-1 top-1">
-            {currentType !== "quiz" && (
+            {currentType !== "quiz" && currentType !== "article" && (
               <SearchSettingsPanel
                 currentType={currentType}
                 settings={settings}

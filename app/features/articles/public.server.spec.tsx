@@ -46,7 +46,7 @@ it("renders title and escaped full text into HTML without requiring authenticati
   expect(html).toContain("知識の再構成");
   expect(html).toContain("自分の考察");
   expect(html).not.toContain("<script>");
-  expect(html).toContain("&lt;script&gt;");
+  expect(html).not.toContain("alert(1)");
   render(
     <MemoryRouter>
       <PublicArticleView article={article} />
@@ -76,6 +76,19 @@ it.each([404, 422, 500, 401])(
     ).toContainEqual({ name: "robots", content: "noindex" });
   },
 );
+
+it("excludes import directives from the public search-engine description", () => {
+  const metadata = meta({
+    loaderData: {
+      article: { ...article, text: '@import "出典" as A\n\n考察の本文' },
+      canonical: "https://tanbunism.com/articles/published",
+    },
+  } as Parameters<typeof meta>[0]);
+  expect(metadata).toContainEqual({
+    name: "description",
+    content: "考察の本文",
+  });
+});
 
 it("uses a real service error rather than pretending missing content when the API fails", async () => {
   vi.stubGlobal(

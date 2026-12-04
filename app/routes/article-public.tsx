@@ -1,6 +1,7 @@
 import PublicArticleError from "~/features/articles/PublicArticleError";
 import PublicArticleView from "~/features/articles/PublicArticleView";
 import { publicArticlePath } from "~/features/articles/api";
+import { articleBody } from "~/features/articles/articlePresentation";
 import { loadPublicArticle } from "~/features/articles/public.server";
 import type { Route } from "./+types/article-public";
 
@@ -22,7 +23,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
       { title: "公開記事 | Tanbunism" },
       { name: "robots", content: "noindex" },
     ];
-  const description = data.article.text
+  const description = articleBody(data.article.text)
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 160);

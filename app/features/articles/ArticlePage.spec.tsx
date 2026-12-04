@@ -152,10 +152,11 @@ it("creates a private draft with a separately sourced quote, reopens it, updates
     sources: [{ kind: "clipping", uid: "clip" }],
   });
   expect(String(create?.[1]?.body)).not.toContain("引用の本文");
-  await user.click(screen.getByRole("button", { name: "閉じる" }));
+  await user.click(screen.getByRole("button", { name: "新しいArticle" }));
   await user.click(
     await screen.findByRole("button", { name: /二冊から考えたこと/ }),
   );
+  await user.click(screen.getByRole("button", { name: "破棄して切り替え" }));
   expect(await screen.findByLabelText("自分の文章")).toHaveValue(
     "主題: 自分の考え",
   );
@@ -181,6 +182,48 @@ it("creates a private draft with a separately sourced quote, reopens it, updates
   expect(new URL(removed?.[0] ?? "").searchParams.get("revision")).toBe("2");
 });
 
+it("switches directly between saved drafts and confirms before discarding unsaved edits", async () => {
+  const other = {
+    ...saved,
+    uid: "other",
+    title: "別の下書き",
+    text: "別の本文",
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = new URL(url).pathname;
+      if (path === "/articles") return json([saved, other]);
+      if (path === "/articles/analysis")
+        return json({ diagnostics: [], statistics: {} });
+      return json(path.endsWith("/other") ? other : saved);
+    }),
+  );
+  const user = userEvent.setup();
+  view();
+  await user.click(await screen.findByRole("button", { name: /自分の文章/ }));
+  expect(await screen.findByLabelText("自分の文章")).toHaveValue(saved.text);
+  expect(
+    screen.queryByRole("button", { name: "閉じる" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "本文をコピー" }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /別の下書き/ }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("自分の文章")).toHaveValue(other.text),
+  );
+  await user.type(screen.getByLabelText("自分の文章"), "追記");
+  await user.click(screen.getByRole("button", { name: /自分の文章/ }));
+  await user.click(screen.getByRole("button", { name: "戻る" }));
+  expect(screen.getByLabelText("自分の文章")).toHaveValue(`${other.text}追記`);
+  await user.click(screen.getByRole("button", { name: /自分の文章/ }));
+  await user.click(screen.getByRole("button", { name: "破棄して切り替え" }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("自分の文章")).toHaveValue(saved.text),
+  );
+});
+
 it("retains a conflicting draft without automatic retries or refreshing on focus", async () => {
   const base = fixture(saved);
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) =>
@@ -200,7 +243,7 @@ it("retains a conflicting draft without automatic retries or refreshing on focus
   expect(
     fetcher.mock.calls.filter(([, init]) => init?.method === "PUT"),
   ).toHaveLength(1);
-  await user.click(screen.getByRole("button", { name: "閉じる" }));
+  await user.click(screen.getByRole("button", { name: "新しいArticle" }));
   await user.click(screen.getByRole("button", { name: "戻る" }));
   expect(screen.getByLabelText("自分の文章")).toHaveValue(`${saved.text}追記`);
 });

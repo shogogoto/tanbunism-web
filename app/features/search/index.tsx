@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import ArticleSearch from "~/features/articles/ArticleSearch";
 import { Highlight } from "~/features/tanbun/components/Highlight";
 import KnowledgeCard from "~/features/tanbun/components/KnowledgeCard";
 import { KnowledgePageRank } from "~/features/tanbun/components/KnowledgeMetric";
@@ -35,7 +36,7 @@ import {
   searchTypes,
 } from "./settings";
 
-type SearchType = Exclude<AllSearchType, "quiz">;
+type SearchType = Exclude<AllSearchType, "quiz" | "article">;
 
 const PAGE_SIZE = 20;
 
@@ -88,6 +89,11 @@ export default function UnifiedSearch() {
     <div {...touchNavigation}>
       {params.get("type") === "quiz" ? (
         <QuizSearch key={params.get("q") ?? ""} query={params.get("q") ?? ""} />
+      ) : params.get("type") === "article" ? (
+        <ArticleSearch
+          key={params.get("q") ?? ""}
+          query={params.get("q") ?? ""}
+        />
       ) : (
         <StandardSearch />
       )}
@@ -495,8 +501,8 @@ async function getCachedSearchSlice(
 }
 
 function parseSearchType(value: string | null): SearchType {
-  return searchTypes.includes(value as SearchType)
-    ? (value as SearchType)
+  return value === "knowledge" || value === "resource" || value === "user"
+    ? value
     : "knowledge";
 }
 

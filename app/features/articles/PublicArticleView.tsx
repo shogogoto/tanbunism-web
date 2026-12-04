@@ -32,6 +32,7 @@ export default function PublicArticleView({
         title={article.title}
         text={article.text}
         definitions={article.definitions}
+        imports={article.imports}
       />
     </main>
   );
